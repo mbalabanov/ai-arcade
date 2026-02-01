@@ -1,0 +1,790 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Connect Four | Marin Comics</title>
+  <link rel="stylesheet" href="../css/bootstrap.min.css" />
+  <style>
+    :root{
+      --cols: 7;
+      --rows: 6;
+      --gap: clamp(4px, 1vw, 10px);
+      --border: 2px;
+    }
+
+    .mc-game-wrapper{
+      margin:0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      display:flex;
+      min-height:100vh;
+      align-items:center;
+      justify-content:center;
+      background: 
+        linear-gradient(to bottom,
+          #5a47a3 0%,
+          #4a3888 10%,
+          #3d2f7a 20%,
+          #6b2d87 40%,
+          #d946a8 50%,
+          #ff6b9d 52%,
+          #ff8c42 55%,
+          #ffd700 58%,
+          #ff8c42 61%,
+          #ff6b9d 64%,
+          #d946a8 67%,
+          #6b2d87 75%,
+          #2d1b69 85%,
+          #1a1344 95%,
+          #0f0c29 100%
+        );
+      color:#eee;
+    }
+
+    .app{
+      width: min(94vw, 760px);
+      display:flex;
+      flex-direction:column;
+      gap: 0;
+    }
+
+    .app > *:not(:first-child){
+      margin-top: 8px;
+    }
+
+    .topbar{
+      display:flex;
+      gap: 12px;
+      align-items:center;
+      justify-content:space-between;
+      flex-wrap:wrap;
+    }
+
+    .status{
+      font-weight:600;
+    }
+
+    .controls{
+      display:flex;
+      gap: 10px;
+      align-items:center;
+      flex-wrap:wrap;
+    }
+
+    button, input { font: inherit; }
+
+    .reset{
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid #444;
+      background:#1c1c1c;
+      color:#eee;
+      cursor:pointer;
+    }
+    .reset:hover{ background:#242424; }
+
+    label.toggle{
+      display:flex;
+      align-items:center;
+      gap: 8px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      border: 1px solid #333;
+      background:#171717;
+      color:#ddd;
+      cursor:pointer;
+      -webkit-user-select:none;
+      user-select:none;
+    }
+    label.toggle input{ accent-color: auto; }
+
+    /* Responsive board */
+    .boardWrap{
+      position: relative;
+      width: min(94vw, 80vmin, 760px);
+      max-height: 82vh;
+      aspect-ratio: var(--cols) / var(--rows);
+      margin: 0 auto;
+    }
+
+    .board{
+      position:absolute;
+      inset:0;
+      display:grid;
+      grid-template-columns: repeat(var(--cols), 1fr);
+      gap: var(--gap);
+      padding: var(--gap);
+      background: linear-gradient(to bottom, #0d3a6b 0%, #4a8fd9 100%);
+      border-radius: 14px;
+      box-shadow: 0 10px 30px rgba(0,0,0,.5);
+      -webkit-user-select:none;
+      user-select:none;
+      touch-action: manipulation;
+      z-index: 1;
+    }
+
+    .cell{
+      aspect-ratio: 1 / 1;
+      border-radius: 999px;
+      border: var(--border) solid rgba(0,0,0,.4);
+      background: radial-gradient(circle at center, rgba(0,0,0,.25) 0%, rgba(0,0,0,.55) 100%);
+      padding: 0;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      cursor:pointer;
+      position: relative;
+      overflow:hidden;
+    }
+
+    .disc{
+      width: 88%;
+      height: 88%;
+      border-radius: 999px;
+      box-shadow: inset 0 8px 14px rgba(255,255,255,.4),
+                  inset 0 -12px 18px rgba(0,0,0,.5),
+                  0 6px 16px rgba(0,0,0,.4);
+      transform: scale(0);
+      transition: transform 120ms ease-out;
+      position: relative;
+    }
+
+    .disc::before{
+      content: '';
+      position: absolute;
+      top: 8%;
+      left: 15%;
+      width: 40%;
+      height: 35%;
+      background: radial-gradient(ellipse at center, rgba(255,255,255,.6) 0%, rgba(255,255,255,.3) 40%, transparent 70%);
+      border-radius: 50%;
+      filter: blur(3px);
+    }
+
+    .disc::after{
+      content: '';
+      position: absolute;
+      inset: 10%;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, rgba(255,255,255,.35) 0%, transparent 60%);
+    }
+
+    .cell.filled .disc{ transform: scale(1); }
+
+    .disc.p1{ 
+      background: radial-gradient(circle at 35% 35%, #ff6b6b 0%, #ff4040 40%, #cc2020 100%);
+    }
+    .disc.p2{ 
+      background: radial-gradient(circle at 35% 35%, #ffe67d 0%, #ffd24a 40%, #daa520 100%);
+    }
+
+    /* Ghost disc */
+    .cell.ghost .disc{
+      transform: scale(1);
+      opacity: .35;
+      filter: saturate(.9);
+    }
+
+    /* Column focus (hover/keyboard selection) */
+    .cell.colFocus{
+      outline: 2px solid rgba(255,255,255,.6);
+      outline-offset: -2px;
+      box-shadow: 0 0 20px rgba(255,255,255,.4),
+                  inset 0 0 15px rgba(255,255,255,.2);
+    }
+
+    .cell.win{
+      outline: 3px solid #00ff00;
+      outline-offset: -3px;
+      box-shadow: 0 0 40px #00ff00,
+                  0 0 80px #00ff00,
+                  0 0 120px rgba(0, 255, 0, 0.6),
+                  inset 0 0 30px rgba(0, 255, 0, 0.4);
+    }
+
+    .hint{
+      font-size: 0.95rem;
+      color: #bbb;
+      line-height: 1.25;
+      text-align: center;
+    }
+
+    .titleImage{
+      width: 100%;
+      max-width: clamp(150px, 35vw, 240px);
+      height: auto;
+      display: block;
+      margin: 0 auto;
+      border-radius: 12px;
+    }
+
+    .backButton {
+      display: inline-block;
+      padding: 10px 24px;
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 600;
+      text-decoration: none;
+      color: #1a1a1a;
+      background: linear-gradient(135deg, #e8e8e8 0%, #ffffff 25%, #c0c0c0 50%, #ffffff 75%, #b8b8b8 100%);
+      border-radius: 10px;
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 0 20px rgba(255, 255, 255, 0.4), 0 4px 12px rgba(0, 0, 0, 0.3);
+      transition: all 0.2s ease;
+      text-shadow: 0 1px 2px rgba(255, 255, 255, 0.5);
+      margin: 0 auto;
+    }
+
+    .backButton:hover {
+      background: linear-gradient(135deg, #f5f5f5 0%, #ffffff 25%, #d0d0d0 50%, #ffffff 75%, #c8c8c8 100%);
+      box-shadow: 0 0 25px rgba(255, 255, 255, 0.6), 0 6px 16px rgba(0, 0, 0, 0.4);
+      transform: translateY(-2px);
+    }
+
+    .backButton:active {
+      transform: translateY(0);
+      box-shadow: 0 0 15px rgba(255, 255, 255, 0.3), 0 2px 8px rgba(0, 0, 0, 0.3);
+    }
+
+    .buttonWrapper {
+      display: flex;
+      justify-content: center;
+    }
+
+    /* Floating disc for drop animation */
+    .floatingDisc{
+      position:absolute;
+      width: 0px;
+      height: 0px;
+      border-radius: 999px;
+      pointer-events:none;
+      box-shadow: inset 0 8px 14px rgba(255,255,255,.4),
+                  inset 0 -12px 18px rgba(0,0,0,.5),
+                  0 10px 18px rgba(0,0,0,.4);
+      will-change: transform;
+      z-index: 3;
+    }
+    .floatingDisc.p1{ 
+      background: radial-gradient(circle at 35% 35%, #ff6b6b 0%, #ff4040 40%, #cc2020 100%);
+    }
+    .floatingDisc.p2{ 
+      background: radial-gradient(circle at 35% 35%, #ffe67d 0%, #ffd24a 40%, #daa520 100%);
+    }
+
+    /* Tap zones (big invisible buttons per column) */
+    .tapZones{
+      position:absolute;
+      inset: 0;
+      display:grid;
+      grid-template-columns: repeat(var(--cols), 1fr);
+      z-index: 2;               /* above board cells */
+      pointer-events: auto;
+    }
+
+    .tapZone{
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      padding: 0;
+      margin: 0;
+      touch-action: manipulation;
+    }
+
+    /* Optional: subtle column highlight on tap zones hover/focus (desktop) */
+    .tapZone:focus-visible{
+      outline: 2px solid rgba(255,255,255,.55);
+      outline-offset: -2px;
+    }
+  </style>
+</head>
+<body>
+  <nav class="navbar navbar-expand-lg bg-primary bg-gradient" data-bs-theme="dark">
+    <div class="container">
+      <a class="navbar-brand" href="https://marincomics.com"><img src="https://marincomics.com/img/marincomics-logo-sm.webp" alt="Marin Comics" width="200px" class="mt-2" /></a>
+      <button class="navbar-toggler text-white border-white bg-light" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMarinComics" aria-controls="navbarMarinComics" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="navbarMarinComics">
+        <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+          <li class="nav-item"><a class="nav-link link-light" href="../writing.html">Writing</a></li>
+          <li class="nav-item"><a class="nav-link link-light" href="../dev.html">Dev</a></li>
+          <li class="nav-item"><a class="nav-link link-light" href="../videos.html">Videos</a></li>
+          <li class="nav-item"><a class="nav-link link-light" href="../comics.html">Comics</a></li>
+          <li class="nav-item"><a class="nav-link link-light" href="../about.html">About</a></li>
+        </ul>
+        <a href="#" class="btn btn-outline-light" onclick="triggerSearch()">Search Site</a>
+        <a rel="noopener" href="https://buymeacoffee.com/marincomics" target="_blank" class="btn btn-warning m-1">Buy Me A Coffee</a>
+      </div>
+    </div>
+  </nav>
+
+  <div class="mc-game-wrapper">
+  <div class="app">
+    <img src="img/connect-four.webp" alt="Connect Four" class="titleImage">
+
+    <div class="buttonWrapper">
+      <a href="arcade-gallery.html" class="backButton">Back to AI Arcade</a>
+    </div>
+
+    <div class="topbar">
+      <div class="status" id="status">Player 1 (Red) to move</div>
+      <div class="controls">
+        <label class="toggle" title="Player 2 becomes a simple AI">
+          <input id="aiToggle" type="checkbox" checked />
+          Vs Computer
+        </label>
+        <button class="reset" id="reset" type="button">Reset</button>
+      </div>
+    </div>
+
+    <div class="boardWrap" id="boardWrap">
+      <div class="board" id="board" aria-label="Connect Four board"></div>
+
+      <!-- Tap zones overlay (one big button per column) -->
+      <div class="tapZones" id="tapZones" aria-hidden="false"></div>
+    </div>
+
+    <div class="hint">
+      Tap/click any column to drop a disc. Keyboard: ← → to select a column, Space/Enter to drop.
+    </div>
+  </div>
+
+  <script>
+    const COLS = 7;
+    const ROWS = 6;
+
+    // board[r][c] = 0 | 1 | 2
+    let board = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+    let currentPlayer = 1;
+    let gameOver = false;
+
+    let aiEnabled = true;
+    let selectedCol = Math.floor(COLS / 2); // keyboard selection
+    let animating = false;
+
+    // Ghost state
+    let ghost = { r: -1, c: -1 };
+    let focusedCol = -1;
+
+    const boardEl = document.getElementById("board");
+    const boardWrapEl = document.getElementById("boardWrap");
+    const tapZonesEl = document.getElementById("tapZones");
+    const statusEl = document.getElementById("status");
+    const resetBtn = document.getElementById("reset");
+    const aiToggle = document.getElementById("aiToggle");
+
+    function setStatus(text){ statusEl.textContent = text; }
+    function playerName(p){ return p === 1 ? "Player 1 (Red)" : "Player 2 (Yellow)"; }
+    function idxOf(r, c){ return r * COLS + c; }
+
+    // Build 42 cells (row-major in DOM, top row first)
+    function buildBoardDOM(){
+      boardEl.innerHTML = "";
+      for (let r = 0; r < ROWS; r++){
+        for (let c = 0; c < COLS; c++){
+          const cellBtn = document.createElement("button");
+          cellBtn.type = "button";
+          cellBtn.className = "cell";
+          cellBtn.dataset.r = String(r);
+          cellBtn.dataset.c = String(c);
+          cellBtn.setAttribute("aria-label", `Row ${r+1}, Col ${c+1}`);
+
+          const disc = document.createElement("div");
+          disc.className = "disc";
+          cellBtn.appendChild(disc);
+
+          boardEl.appendChild(cellBtn);
+        }
+      }
+    }
+
+    // Build tap zones (7 buttons overlay)
+    function buildTapZones(){
+      tapZonesEl.innerHTML = "";
+      for (let c = 0; c < COLS; c++){
+        const z = document.createElement("button");
+        z.type = "button";
+        z.className = "tapZone";
+        z.dataset.c = String(c);
+        z.setAttribute("aria-label", `Drop in column ${c+1}`);
+        tapZonesEl.appendChild(z);
+      }
+    }
+
+    function renderCell(r, c){
+      const cell = boardEl.children[idxOf(r,c)];
+      const disc = cell.firstElementChild;
+
+      const v = board[r][c];
+      disc.classList.remove("p1", "p2");
+      cell.classList.remove("filled");
+
+      if (v === 1){
+        disc.classList.add("p1");
+        cell.classList.add("filled");
+      } else if (v === 2){
+        disc.classList.add("p2");
+        cell.classList.add("filled");
+      }
+    }
+
+    function clearDecorations(){
+      Array.from(boardEl.children).forEach(el => {
+        el.classList.remove("win", "ghost", "colFocus");
+        const disc = el.firstElementChild;
+        disc.style.opacity = "";
+      });
+    }
+
+    function renderAll(){
+      clearDecorations();
+      for (let r = 0; r < ROWS; r++){
+        for (let c = 0; c < COLS; c++){
+          renderCell(r, c);
+        }
+      }
+      applyColumnFocus(focusedCol >= 0 ? focusedCol : selectedCol);
+      applyGhost(focusedCol >= 0 ? focusedCol : selectedCol);
+    }
+
+    function findDropRow(c){
+      for (let r = ROWS - 1; r >= 0; r--){
+        if (board[r][c] === 0) return r;
+      }
+      return -1;
+    }
+
+    function isBoardFull(){
+      for (let c = 0; c < COLS; c++){
+        if (board[0][c] === 0) return false;
+      }
+      return true;
+    }
+
+    function countInDirection(r, c, dr, dc, p){
+      let count = 0;
+      let rr = r, cc = c;
+      while (rr >= 0 && rr < ROWS && cc >= 0 && cc < COLS && board[rr][cc] === p){
+        count++;
+        rr += dr;
+        cc += dc;
+      }
+      return count;
+    }
+
+    function getWinLine(r, c, p){
+      const directions = [
+        [0, 1], [1, 0], [1, 1], [1, -1]
+      ];
+
+      for (const [dr, dc] of directions){
+        const a = countInDirection(r, c, dr, dc, p);
+        const b = countInDirection(r, c, -dr, -dc, p);
+        const total = a + b - 1;
+
+        if (total >= 4){
+          let sr = r, sc = c;
+          while (sr - dr >= 0 && sr - dr < ROWS && sc - dc >= 0 && sc - dc < COLS && board[sr - dr][sc - dc] === p){
+            sr -= dr; sc -= dc;
+          }
+          const coords = [];
+          let rr = sr, cc = sc;
+          while (rr >= 0 && rr < ROWS && cc >= 0 && cc < COLS && board[rr][cc] === p){
+            coords.push([rr, cc]);
+            rr += dr; cc += dc;
+          }
+          return coords;
+        }
+      }
+      return null;
+    }
+
+    function highlightWin(coords){
+      for (const [r, c] of coords){
+        boardEl.children[idxOf(r,c)].classList.add("win");
+      }
+    }
+
+    // ---- Ghost + column focus ----
+    function applyColumnFocus(c){
+      Array.from(boardEl.children).forEach(el => el.classList.remove("colFocus"));
+      if (c < 0) return;
+      for (let r = 0; r < ROWS; r++){
+        boardEl.children[idxOf(r,c)].classList.add("colFocus");
+      }
+    }
+
+    function applyGhost(c){
+      // remove previous ghost
+      if (ghost.r !== -1 && ghost.c !== -1){
+        const prev = boardEl.children[idxOf(ghost.r, ghost.c)];
+        prev.classList.remove("ghost");
+        const d = prev.firstElementChild;
+        d.classList.remove("p1", "p2");
+        d.style.opacity = "";
+      }
+      ghost = { r: -1, c: -1 };
+
+      if (gameOver || animating) return;
+      if (c < 0 || c >= COLS) return;
+
+      const r = findDropRow(c);
+      if (r === -1) return;
+
+      const cell = boardEl.children[idxOf(r,c)];
+      const disc = cell.firstElementChild;
+
+      cell.classList.add("ghost");
+      disc.classList.add(currentPlayer === 1 ? "p1" : "p2");
+      disc.style.opacity = ".35";
+
+      ghost = { r, c };
+    }
+
+    // ---- Drop animation (floating disc) ----
+    async function animateDropToCell(r, c, player){
+      animating = true;
+      applyGhost(c);
+
+      const cell = boardEl.children[idxOf(r,c)];
+      const cellRect = cell.getBoundingClientRect();
+      const wrapRect = boardWrapEl.getBoundingClientRect();
+
+      const size = Math.min(cellRect.width, cellRect.height) * 0.88;
+
+      const disc = document.createElement("div");
+      disc.className = `floatingDisc ${player === 1 ? "p1" : "p2"}`;
+      disc.style.width = `${size}px`;
+      disc.style.height = `${size}px`;
+
+      const x = (cellRect.left - wrapRect.left) + (cellRect.width - size) / 2;
+      const yEnd = (cellRect.top - wrapRect.top) + (cellRect.height - size) / 2;
+      const yStart = -size - 20;
+
+      disc.style.transform = `translate(${x}px, ${yStart}px)`;
+      boardWrapEl.appendChild(disc);
+
+      disc.getBoundingClientRect(); // force layout
+
+      const distance = Math.max(120, yEnd - yStart);
+      const duration = Math.min(380, 180 + distance * 0.35);
+
+      disc.style.transition = `transform ${duration}ms cubic-bezier(.2,.8,.2,1)`;
+      disc.style.transform = `translate(${x}px, ${yEnd}px)`;
+
+      await new Promise(resolve => {
+        const done = () => { disc.removeEventListener("transitionend", done); resolve(); };
+        disc.addEventListener("transitionend", done, { once: true });
+      });
+
+      disc.remove();
+      animating = false;
+    }
+
+    // ---- Game logic ----
+    async function dropInColumn(c){
+      if (gameOver || animating) return;
+
+      const r = findDropRow(c);
+      if (r === -1) return;
+
+      const player = currentPlayer;
+
+      await animateDropToCell(r, c, player);
+
+      board[r][c] = player;
+      renderCell(r, c);
+
+      const winCoords = getWinLine(r, c, player);
+      if (winCoords){
+        highlightWin(winCoords);
+        setStatus(`${playerName(player)} wins!`);
+        gameOver = true;
+        return;
+      }
+
+      if (isBoardFull()){
+        setStatus("Draw!");
+        gameOver = true;
+        return;
+      }
+
+      currentPlayer = (currentPlayer === 1) ? 2 : 1;
+      setStatus(`${playerName(currentPlayer)} to move`);
+
+      applyColumnFocus(focusedCol >= 0 ? focusedCol : selectedCol);
+      applyGhost(focusedCol >= 0 ? focusedCol : selectedCol);
+
+      // AI turn
+      if (aiEnabled && currentPlayer === 2 && !gameOver){
+        await new Promise(r => setTimeout(r, 220));
+        await aiMove();
+      }
+    }
+
+    function resetGame(){
+      board = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+      currentPlayer = 1;
+      gameOver = false;
+      animating = false;
+      selectedCol = Math.floor(COLS / 2);
+      focusedCol = -1;
+      ghost = { r: -1, c: -1 };
+      renderAll();
+      setStatus("Player 1 (Red) to move");
+    }
+
+    // ---- AI (simple but decent) ----
+    function validMoves(){
+      const cols = [];
+      for (let c = 0; c < COLS; c++){
+        if (board[0][c] === 0) cols.push(c);
+      }
+      return cols;
+    }
+
+    function wouldWinIfDrop(c, p){
+      const r = findDropRow(c);
+      if (r === -1) return false;
+      board[r][c] = p;
+      const win = !!getWinLine(r, c, p);
+      board[r][c] = 0;
+      return win;
+    }
+
+    function chooseAiColumn(){
+      const moves = validMoves();
+      if (moves.length === 0) return -1;
+
+      for (const c of moves){
+        if (wouldWinIfDrop(c, 2)) return c;
+      }
+      for (const c of moves){
+        if (wouldWinIfDrop(c, 1)) return c;
+      }
+
+      const center = (COLS - 1) / 2;
+      moves.sort((a,b) => Math.abs(a - center) - Math.abs(b - center));
+
+      const topN = Math.min(3, moves.length);
+      return moves[Math.floor(Math.random() * topN)];
+    }
+
+    async function aiMove(){
+      if (gameOver || animating) return;
+      const c = chooseAiColumn();
+      if (c === -1) return;
+      selectedCol = c;
+      applyColumnFocus(c);
+      applyGhost(c);
+      await dropInColumn(c);
+    }
+
+    // ---- Unified "point to column" helper ----
+    function focusColumn(c){
+      focusedCol = c;
+      selectedCol = c;
+      applyColumnFocus(c);
+      applyGhost(c);
+    }
+
+    // ---- Input: tap zones (best for mobile) ----
+    tapZonesEl.addEventListener("pointermove", (e) => {
+      const z = e.target.closest(".tapZone");
+      if (!z) return;
+      const c = Number(z.dataset.c);
+      if (Number.isNaN(c)) return;
+      focusColumn(c);
+    });
+
+    tapZonesEl.addEventListener("pointerleave", () => {
+      focusedCol = -1;
+      applyColumnFocus(selectedCol);
+      applyGhost(selectedCol);
+    });
+
+    tapZonesEl.addEventListener("click", (e) => {
+      const z = e.target.closest(".tapZone");
+      if (!z) return;
+      const c = Number(z.dataset.c);
+      if (Number.isNaN(c)) return;
+
+      focusColumn(c);
+
+      if (aiEnabled && currentPlayer === 2) return; // AI's turn
+      dropInColumn(c);
+    });
+
+    // Keep original board cell click as fallback (desktop precision)
+    boardEl.addEventListener("click", (e) => {
+      const cell = e.target.closest(".cell");
+      if (!cell) return;
+      const c = Number(cell.dataset.c);
+      if (Number.isNaN(c)) return;
+
+      focusColumn(c);
+
+      if (aiEnabled && currentPlayer === 2) return;
+      dropInColumn(c);
+    });
+
+    // ---- Input: keyboard ----
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowLeft"){
+        selectedCol = (selectedCol + COLS - 1) % COLS;
+        focusedCol = -1;
+        applyColumnFocus(selectedCol);
+        applyGhost(selectedCol);
+        e.preventDefault();
+      } else if (e.key === "ArrowRight"){
+        selectedCol = (selectedCol + 1) % COLS;
+        focusedCol = -1;
+        applyColumnFocus(selectedCol);
+        applyGhost(selectedCol);
+        e.preventDefault();
+      } else if (e.key === " " || e.key === "Enter"){
+        if (aiEnabled && currentPlayer === 2) return;
+        dropInColumn(selectedCol);
+        e.preventDefault();
+      }
+    });
+
+    // ---- Controls ----
+    resetBtn.addEventListener("click", resetGame);
+
+    aiToggle.addEventListener("change", async () => {
+      aiEnabled = aiToggle.checked;
+      if (aiEnabled && currentPlayer === 2 && !gameOver){
+        await new Promise(r => setTimeout(r, 150));
+        await aiMove();
+      }
+    });
+
+    // ---- init ----
+    buildBoardDOM();
+    buildTapZones();
+    renderAll();
+  </script>
+  </div>
+
+  <footer class="bg-dark text-muted p-5">
+    <div class="container">
+      <div class="row">
+        <div class="col-md-6 text-center">
+          <p class="mb-1">Showcase of side projects, videos and writing about the demoscene, comics, computer history and development.</p>
+        </div>
+        <div class="col-md-3 text-center">
+          <p class="mb-1"><a href="#" class="btn btn-sm btn-outline-secondary">Back to top</a></p>
+        </div>
+        <div class="col-md-3 text-center">
+          <p class="mb-1"><a href="../privacy-policy.html" class="btn btn-sm btn-outline-light">Privacy Policy</a></p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../js/bootstrap.bundle.min.js"></script>
+  <script src="../js/search.js"></script>
+</body>
+</html>

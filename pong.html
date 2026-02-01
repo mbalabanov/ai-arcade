@@ -1,0 +1,810 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Pong | Marin Comics</title>
+  <link rel="stylesheet" href="../css/bootstrap.min.css" />
+  <style>
+    .mc-game-wrapper{
+      margin:0;
+      background: 
+        linear-gradient(to bottom,
+          #2d1b69 0%,
+          #1a0f4d 8%,
+          #4a1a5e 15%,
+          #7a2d8f 22%,
+          #a83dba 28%,
+          #d946c8 35%,
+          #ff4da6 42%,
+          #ff6b9d 48%,
+          #ff8c7a 52%,
+          #ffa85c 56%,
+          #ffc747 60%,
+          #ffa85c 64%,
+          #ff8c7a 68%,
+          #ff6b9d 72%,
+          #ff4da6 78%,
+          #d946c8 82%,
+          #a83dba 87%,
+          #7a2d8f 92%,
+          #4a1a5e 96%,
+          #2d1b69 100%
+        );
+      color:#eee;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      min-height:100vh;
+      display:flex;
+      align-items:flex-start;
+      justify-content:center;
+      padding-top: 1vh;
+    }
+    .app{
+      width: min(98vw, 1100px);
+      height: min(96vh, 880px);
+      display:flex;
+      flex-direction:column;
+      gap: 10px;
+      padding: 12px;
+      box-sizing:border-box;
+    }
+    .topbar{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap: 10px;
+      flex-wrap:wrap;
+    }
+    .stats{
+      display:flex;
+      gap: 14px;
+      flex-wrap:wrap;
+      font-weight:700;
+      align-items:center;
+    }
+    .controls{
+      display:flex;
+      gap: 10px;
+      flex-wrap:wrap;
+      align-items:center;
+    }
+    button, select{
+      font: inherit;
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid #444;
+      background:#1c1c1c;
+      color:#eee;
+      cursor:pointer;
+    }
+    button:hover{ background:#242424; }
+
+    .stage{
+      flex:1;
+      width:100%;
+      border-radius: 14px;
+      overflow:hidden;
+      background:#050505;
+      box-shadow: 0 10px 30px rgba(0,0,0,.5);
+      position:relative;
+    }
+    canvas{
+      width:100%;
+      height:100%;
+      display:block;
+      touch-action:none;
+    }
+    .overlay{
+      position:absolute;
+      inset:0;
+      display:flex;
+      align-items:flex-start;
+      justify-content:center;
+      text-align:center;
+      pointer-events:none;
+      font-weight:800;
+      font-size: clamp(18px, 3vw, 34px);
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
+      padding: 14px;
+      padding-top: clamp(40px, 15vh, 80px);
+      box-sizing:border-box;
+    }
+    .overlay small{
+      display:block;
+      margin-top: 8px;
+      font-weight:500;
+      font-size: clamp(12px, 1.6vw, 16px);
+      color:#ddd;
+    }
+
+    .titleImage{
+      width: 100%;
+      max-width: clamp(150px, 35vw, 240px);
+      height: auto;
+      display: block;
+      margin: 0 auto;
+      border-radius: 12px;
+    }
+
+    .backButton {
+      display: inline-block;
+      padding: 10px 24px;
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 600;
+      text-decoration: none;
+      color: #1a1a1a;
+      background: linear-gradient(135deg, #e8e8e8 0%, #ffffff 25%, #c0c0c0 50%, #ffffff 75%, #b8b8b8 100%);
+      border-radius: 10px;
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 0 20px rgba(255, 255, 255, 0.4), 0 4px 12px rgba(0, 0, 0, 0.3);
+      transition: all 0.2s ease;
+      text-shadow: 0 1px 2px rgba(255, 255, 255, 0.5);
+      margin: 0 auto;
+    }
+
+    .backButton:hover {
+      background: linear-gradient(135deg, #f5f5f5 0%, #ffffff 25%, #d0d0d0 50%, #ffffff 75%, #c8c8c8 100%);
+      box-shadow: 0 0 25px rgba(255, 255, 255, 0.6), 0 6px 16px rgba(0, 0, 0, 0.4);
+      transform: translateY(-2px);
+    }
+
+    .backButton:active {
+      transform: translateY(0);
+      box-shadow: 0 0 15px rgba(255, 255, 255, 0.3), 0 2px 8px rgba(0, 0, 0, 0.3);
+    }
+
+    .buttonWrapper {
+      display: flex;
+      justify-content: center;
+    }
+  </style>
+</head>
+<body>
+  <nav class="navbar navbar-expand-lg bg-primary bg-gradient" data-bs-theme="dark">
+    <div class="container">
+      <a class="navbar-brand" href="https://marincomics.com"><img src="https://marincomics.com/img/marincomics-logo-sm.webp" alt="Marin Comics" width="200px" class="mt-2" /></a>
+      <button class="navbar-toggler text-white border-white bg-light" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMarinComics" aria-controls="navbarMarinComics" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="navbarMarinComics">
+        <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+          <li class="nav-item"><a class="nav-link link-light" href="../writing.html">Writing</a></li>
+          <li class="nav-item"><a class="nav-link link-light" href="../dev.html">Dev</a></li>
+          <li class="nav-item"><a class="nav-link link-light" href="../videos.html">Videos</a></li>
+          <li class="nav-item"><a class="nav-link link-light" href="../comics.html">Comics</a></li>
+          <li class="nav-item"><a class="nav-link link-light" href="../about.html">About</a></li>
+        </ul>
+        <a href="#" class="btn btn-outline-light" onclick="triggerSearch()">Search Site</a>
+        <a rel="noopener" href="https://buymeacoffee.com/marincomics" target="_blank" class="btn btn-warning m-1">Buy Me A Coffee</a>
+      </div>
+    </div>
+  </nav>
+
+  <div class="mc-game-wrapper">
+  <div class="app">
+      <img src="img/pong-transparent.webp" alt="Pong" class="titleImage">
+
+    <div class="buttonWrapper">
+      <a href="arcade-gallery.html" class="backButton">Back to AI Arcade</a>
+    </div>
+
+    <div class="topbar">
+      <div class="stats">
+        <div>YOU: <span id="pScore">0</span></div>
+        <div>CPU: <span id="cScore">0</span></div>
+        <div style="opacity:.75">First to 11</div>
+      </div>
+      <div class="controls">
+        <label style="display:flex; gap:8px; align-items:center; opacity:.9">
+          AI
+          <select id="ai">
+            <option value="easy">Easy</option>
+            <option value="normal" selected>Normal</option>
+            <option value="hard">Hard</option>
+          </select>
+        </label>
+        <button id="startBtn" type="button">Start / Resume</button>
+        <button id="resetBtn" type="button">Reset</button>
+      </div>
+    </div>
+
+    <div class="stage" id="stage">
+      <canvas id="c"></canvas>
+      <div class="overlay" id="overlay"><div id="overlayText"></div></div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("c");
+    const ctx = canvas.getContext("2d");
+    const stageEl = document.getElementById("stage");
+
+    const pScoreEl = document.getElementById("pScore");
+    const cScoreEl = document.getElementById("cScore");
+    const overlayEl = document.getElementById("overlay");
+    const overlayTextEl = document.getElementById("overlayText");
+
+    const startBtn = document.getElementById("startBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const aiSel = document.getElementById("ai");
+
+    // =============== Responsive canvas =================
+    let W = 800, H = 500, dpr = 1;
+    function resizeCanvas(){
+      const r = stageEl.getBoundingClientRect();
+      W = Math.max(260, Math.floor(r.width));
+      H = Math.max(240, Math.floor(r.height));
+      dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
+      canvas.width = Math.floor(W * dpr);
+      canvas.height = Math.floor(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      recomputeSizes();
+    }
+
+    const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+    const randSign = () => (Math.random() < 0.5 ? -1 : 1);
+
+    function showOverlay(text, sub){
+      overlayTextEl.innerHTML = `${text}${sub ? `<small>${sub}</small>` : ""}`;
+      overlayEl.style.display = "flex";
+    }
+    function hideOverlay(){ overlayEl.style.display = "none"; }
+
+    // =============== WebAudio SFX ======================
+    let audioCtx = null;
+    let audioReady = false;
+
+    function ensureAudio(){
+      if (audioReady) return;
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      audioReady = true;
+    }
+
+    function beep({freq=440, dur=0.06, type="square", gain=0.05}={}){
+      if (!audioReady) return;
+      const t0 = audioCtx.currentTime;
+
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t0);
+
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(gain, t0 + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+
+      osc.connect(g).connect(audioCtx.destination);
+      osc.start(t0);
+      osc.stop(t0 + dur + 0.02);
+    }
+
+    function sfxPaddle(){
+      beep({ freq: 520, dur: 0.05, type:"square", gain: 0.05 });
+      beep({ freq: 260, dur: 0.05, type:"triangle", gain: 0.03 });
+    }
+    function sfxWall(){
+      beep({ freq: 340, dur: 0.05, type:"square", gain: 0.04 });
+    }
+    function sfxScore(){
+      beep({ freq: 180, dur: 0.08, type:"sawtooth", gain: 0.04 });
+      beep({ freq: 240, dur: 0.08, type:"sawtooth", gain: 0.03 });
+    }
+    function sfxCount(n){
+      const base = 220 + n * 60;
+      beep({ freq: base, dur: 0.08, type:"square", gain: 0.045 });
+    }
+    function sfxServe(){
+      beep({ freq: 700, dur: 0.09, type:"triangle", gain: 0.05 });
+    }
+
+    function userInteracted(){
+      ensureAudio();
+      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+    }
+
+    // =============== Game objects ======================
+    const paddleL = { x: 0, y: 0, w: 12, h: 90, vy: 0 };
+    const paddleR = { x: 0, y: 0, w: 12, h: 90, vy: 0 };
+    const ball = { x: 0, y: 0, r: 8, vx: 0, vy: 0, speed: 0 };
+
+    let pScore = 0, cScore = 0;
+    const WIN_SCORE = 11;
+
+    let running = false;
+    let gameOver = false;
+
+    // Serve countdown state
+    let serving = true;
+    let serveToRight = true;
+    let serveCountdown = 0; // seconds left
+
+    // Controls
+    const keys = { up:false, down:false };
+    let pointerActive = false;
+
+    // Difficulty params
+    const aiParams = {
+      easy:   { reaction: 7,  maxSpeed: 0.55, error: 0.14, lookAhead: 0.35 },
+      normal: { reaction: 10, maxSpeed: 0.72, error: 0.08, lookAhead: 0.55 },
+      hard:   { reaction: 14, maxSpeed: 0.95, error: 0.03, lookAhead: 0.75 },
+    };
+
+    function recomputeSizes(){
+      const minDim = Math.min(W, H);
+      const pad = Math.round(W * 0.04);
+      const pw = clamp(Math.round(W * 0.016), 10, 18);
+      const ph = clamp(Math.round(H * 0.20), 70, 160);
+      const br = clamp(Math.round(minDim * 0.016), 6, 12);
+
+      paddleL.w = pw; paddleR.w = pw;
+      paddleL.h = ph; paddleR.h = ph;
+
+      paddleL.x = pad;
+      paddleR.x = W - pad - pw;
+
+      paddleL.y = clamp(paddleL.y || (H - ph)/2, 0, H - ph);
+      paddleR.y = clamp(paddleR.y || (H - ph)/2, 0, H - ph);
+
+      ball.r = br;
+    }
+
+    function resetRound(nextServeToRight = true){
+      serveToRight = nextServeToRight;
+
+      ball.x = W / 2;
+      ball.y = H / 2;
+
+      ball.speed = clamp(W * 0.55, 260, 520);
+      ball.vx = 0;
+      ball.vy = 0;
+
+      // Center paddles
+      paddleL.y = (H - paddleL.h) / 2;
+      paddleR.y = (H - paddleR.h) / 2;
+
+      // Start countdown
+      serving = true;
+      serveCountdown = 3.0; // 3..2..1..GO
+      sfxCount(3);
+    }
+
+    function launchServe(){
+      // Launch ball with direction and slight random angle
+      const angle = (Math.random() * 0.55 - 0.275);
+      const dir = serveToRight ? 1 : -1;
+      ball.vx = Math.cos(angle) * ball.speed * dir;
+      ball.vy = Math.sin(angle) * ball.speed;
+      serving = false;
+      sfxServe();
+      hideOverlay();
+    }
+
+    function resetGame(){
+      pScore = 0; cScore = 0;
+      pScoreEl.textContent = "0";
+      cScoreEl.textContent = "0";
+      running = false;
+      gameOver = false;
+
+      resetRound(Math.random() < 0.5);
+      showOverlay("", "Start/Resume • Move with mouse/touch or W/S (audio starts after click/tap)");
+    }
+
+    // =============== Physics helpers ===================
+    function rectCircleCollide(px, py, pw, ph, cx, cy, cr){
+      const nx = clamp(cx, px, px + pw);
+      const ny = clamp(cy, py, py + ph);
+      const dx = cx - nx;
+      const dy = cy - ny;
+      return (dx*dx + dy*dy) <= cr*cr;
+    }
+
+    function applySpinFromPaddle(p){
+      // Add "spin" from paddle vertical velocity (stronger on faster hits)
+      // Clamp to keep it playable
+      const spin = clamp(p.vy * 0.22, -H * 0.55, H * 0.55);
+      ball.vy += spin;
+
+      // Also add a tiny curve by biasing vy based on where it hit
+      const center = p.y + p.h/2;
+      const rel = clamp((ball.y - center) / (p.h/2), -1, 1);
+      ball.vy += rel * (ball.speed * 0.10);
+    }
+
+    function bounceOffPaddle(p){
+      // Hit position (-1..1)
+      const center = p.y + p.h/2;
+      const rel = clamp((ball.y - center) / (p.h/2), -1, 1);
+
+      // Base reflection angle
+      const maxAngle = 1.00;
+      const angle = rel * maxAngle;
+
+      // Increase speed slightly each hit (cap)
+      ball.speed = Math.min(ball.speed * 1.035, clamp(W * 0.95, 420, 820));
+
+      const dir = (p === paddleL) ? 1 : -1;
+      ball.vx = Math.cos(angle) * ball.speed * dir;
+      ball.vy = Math.sin(angle) * ball.speed;
+
+      // Spin/english from paddle motion
+      applySpinFromPaddle(p);
+
+      // Keep overall velocity near ball.speed (normalize a bit)
+      const mag = Math.hypot(ball.vx, ball.vy) || 1;
+      ball.vx = (ball.vx / mag) * ball.speed;
+      ball.vy = (ball.vy / mag) * ball.speed;
+
+      sfxPaddle();
+    }
+
+    // =============== AI ================================
+    function aiTargetY(){
+      const params = aiParams[aiSel.value] || aiParams.normal;
+      if (ball.vx < 0) return H/2;
+
+      const targetX = paddleR.x;
+      const dx = targetX - ball.x;
+      const t = dx / (ball.vx || 1);
+      const tClamped = Math.max(0, Math.min(t, params.lookAhead));
+
+      let py = ball.y + ball.vy * tClamped;
+
+      // reflect into [0,H]
+      const period = 2 * H;
+      py = ((py % period) + period) % period;
+      if (py > H) py = period - py;
+
+      const err = (Math.random() * 2 - 1) * (params.error * H);
+      return py + err;
+    }
+
+    // =============== Update ============================
+    function update(dt){
+      const paddleSpeed = clamp(H * 1.6, 600, 1200);
+
+      // Player paddle control
+      paddleL.vy = 0;
+      if (keys.up) paddleL.vy = -paddleSpeed;
+      if (keys.down) paddleL.vy = paddleSpeed;
+
+      paddleL.y += paddleL.vy * dt;
+      paddleL.y = clamp(paddleL.y, 0, H - paddleL.h);
+
+      // AI paddle
+      const params = aiParams[aiSel.value] || aiParams.normal;
+      const targetY = aiTargetY() - paddleR.h/2;
+      const follow = params.reaction;
+
+      const desired = targetY - paddleR.y;
+      const step = desired * (1 - Math.exp(-follow * dt));
+
+      const aiMax = paddleSpeed * params.maxSpeed;
+      paddleR.vy = clamp(step / dt, -aiMax, aiMax);
+
+      paddleR.y += paddleR.vy * dt;
+      paddleR.y = clamp(paddleR.y, 0, H - paddleR.h);
+
+      // Serve countdown phase
+      if (serving){
+        serveCountdown -= dt;
+
+        // play countdown beeps at 2 and 1
+        if (serveCountdown <= 2.0 && serveCountdown + dt > 2.0) sfxCount(2);
+        if (serveCountdown <= 1.0 && serveCountdown + dt > 1.0) sfxCount(1);
+
+        if (serveCountdown <= 0){
+          launchServe();
+        }
+        return; // don't move ball while serving
+      }
+
+      // Ball movement
+      ball.x += ball.vx * dt;
+      ball.y += ball.vy * dt;
+
+      // Wall bounces
+      if (ball.y - ball.r < 0){
+        ball.y = ball.r;
+        ball.vy *= -1;
+        sfxWall();
+      } else if (ball.y + ball.r > H){
+        ball.y = H - ball.r;
+        ball.vy *= -1;
+        sfxWall();
+      }
+
+      // Paddle collisions
+      if (ball.vx < 0 && rectCircleCollide(paddleL.x, paddleL.y, paddleL.w, paddleL.h, ball.x, ball.y, ball.r)){
+        ball.x = paddleL.x + paddleL.w + ball.r;
+        bounceOffPaddle(paddleL);
+      }
+      if (ball.vx > 0 && rectCircleCollide(paddleR.x, paddleR.y, paddleR.w, paddleR.h, ball.x, ball.y, ball.r)){
+        ball.x = paddleR.x - ball.r;
+        bounceOffPaddle(paddleR);
+      }
+
+      // Scoring
+      if (ball.x + ball.r < 0){
+        cScore++;
+        cScoreEl.textContent = String(cScore);
+        sfxScore();
+
+        if (cScore >= WIN_SCORE){
+          gameOver = true;
+          running = false;
+          showOverlay("CPU Wins", "Press Reset to play again");
+        } else {
+          running = true; // keep running through countdown
+          showOverlay("Point CPU", "Serving...");
+          resetRound(true); // serve towards CPU
+        }
+      } else if (ball.x - ball.r > W){
+        pScore++;
+        pScoreEl.textContent = String(pScore);
+        sfxScore();
+
+        if (pScore >= WIN_SCORE){
+          gameOver = true;
+          running = false;
+          showOverlay("You Win!", "Press Reset to play again");
+        } else {
+          running = true;
+          showOverlay("Point You", "Serving...");
+          resetRound(false); // serve towards player
+        }
+      }
+    }
+
+    // =============== Draw ==============================
+    function draw(){
+      ctx.clearRect(0,0,W,H);
+
+      // Playfield gradient
+      const grad = ctx.createLinearGradient(0, 0, W, 0);
+      grad.addColorStop(0, "#B51700");
+      grad.addColorStop(1, "#004D81");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      // Mid dashed line
+      ctx.globalAlpha = 1;
+      ctx.shadowColor = "rgba(0, 60, 120, 0.8)";
+      ctx.shadowBlur = 12;
+      ctx.shadowOffsetX = 0;
+      ctx.shadowOffsetY = 0;
+      ctx.fillStyle = "#FF9966";
+      const dashH = Math.max(10, Math.floor(H * 0.035));
+      const dashGap = Math.max(8, Math.floor(H * 0.02));
+      for (let y = 10; y < H - 10; y += dashH + dashGap){
+        ctx.fillRect(W/2 - 1, y, 2, dashH);
+      }
+      ctx.shadowColor = "transparent";
+      ctx.shadowBlur = 0;
+      ctx.globalAlpha = 1;
+
+      // Paddles
+      // Left paddle with blue metallic 3D gradient and shadow
+      // First draw with yellow glow
+      ctx.shadowColor = "rgba(255, 255, 0, 0.6)";
+      ctx.shadowBlur = 15;
+      ctx.shadowOffsetX = 0;
+      ctx.shadowOffsetY = 0;
+      const gradL = ctx.createLinearGradient(paddleL.x, paddleL.y, paddleL.x, paddleL.y + paddleL.h);
+      gradL.addColorStop(0, "#a8d8ff");
+      gradL.addColorStop(0.25, "#4a9fe8");
+      gradL.addColorStop(0.5, "#1565c0");
+      gradL.addColorStop(0.75, "#2979d9");
+      gradL.addColorStop(1, "#6ba8e8");
+      ctx.fillStyle = gradL;
+      const radiusL = Math.min(paddleL.w, paddleL.h) * 0.15;
+      ctx.beginPath();
+      ctx.roundRect(paddleL.x, paddleL.y, paddleL.w, paddleL.h, radiusL);
+      ctx.fill();
+      // Draw again with drop shadow
+      ctx.shadowColor = "rgba(0, 0, 0, 0.85)";
+      ctx.shadowBlur = 8;
+      ctx.shadowOffsetY = 6;
+      ctx.beginPath();
+      ctx.roundRect(paddleL.x, paddleL.y, paddleL.w, paddleL.h, radiusL);
+      ctx.fill();
+      
+      // Right paddle with red metallic 3D gradient and shadow
+      // First draw with yellow glow
+      ctx.shadowColor = "rgba(255, 255, 0, 0.6)";
+      ctx.shadowBlur = 15;
+      ctx.shadowOffsetX = 0;
+      ctx.shadowOffsetY = 0;
+      const gradR = ctx.createLinearGradient(paddleR.x, paddleR.y, paddleR.x, paddleR.y + paddleR.h);
+      gradR.addColorStop(0, "#ffb3b3");
+      gradR.addColorStop(0.25, "#e85a5a");
+      gradR.addColorStop(0.5, "#c01515");
+      gradR.addColorStop(0.75, "#d92929");
+      gradR.addColorStop(1, "#e86b6b");
+      ctx.fillStyle = gradR;
+      const radiusR = Math.min(paddleR.w, paddleR.h) * 0.15;
+      ctx.beginPath();
+      ctx.roundRect(paddleR.x, paddleR.y, paddleR.w, paddleR.h, radiusR);
+      ctx.fill();
+      // Draw again with drop shadow
+      ctx.shadowColor = "rgba(0, 0, 0, 0.85)";
+      ctx.shadowBlur = 8;
+      ctx.shadowOffsetY = 6;
+      ctx.beginPath();
+      ctx.roundRect(paddleR.x, paddleR.y, paddleR.w, paddleR.h, radiusR);
+      ctx.fill();
+      
+      // Reset shadow
+      ctx.shadowColor = "transparent";
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetY = 0;
+
+      // Ball with green-to-yellow gradient and bright yellow glow
+      ctx.shadowColor = "rgba(255, 255, 0, 0.9)";
+      ctx.shadowBlur = 25;
+      ctx.shadowOffsetX = 0;
+      ctx.shadowOffsetY = 0;
+      const gradBall = ctx.createRadialGradient(ball.x, ball.y, 0, ball.x, ball.y, ball.r);
+      gradBall.addColorStop(0, "#7FFF00");
+      gradBall.addColorStop(0.6, "#ADFF2F");
+      gradBall.addColorStop(1, "#FFFF00");
+      ctx.fillStyle = gradBall;
+      ctx.beginPath();
+      ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
+      ctx.fill();
+      // Reset shadow
+      ctx.shadowColor = "transparent";
+      ctx.shadowBlur = 0;
+
+      // Countdown text overlay inside canvas (so it scales)
+      if (running && !gameOver && serving){
+        const n = Math.ceil(serveCountdown);
+        const text = n > 0 ? String(n) : "GO!";
+        ctx.globalAlpha = 0.55;
+        ctx.shadowColor = "rgba(0, 255, 50, 0.9)";
+        ctx.shadowBlur = 30;
+        ctx.shadowOffsetX = 0;
+        ctx.shadowOffsetY = 0;
+        ctx.fillStyle = "#fff";
+        ctx.font = `${Math.max(40, Math.floor(Math.min(W,H) * 0.16))}px system-ui`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(text, W/2, H * 0.70);
+        ctx.shadowBlur = 0;
+        ctx.globalAlpha = 1;
+      }
+
+      // Border
+      ctx.globalAlpha = 0.18;
+      ctx.strokeStyle = "#fff";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(1,1,W-2,H-2);
+      ctx.globalAlpha = 1;
+    }
+
+    // =============== Loop ==============================
+    let lastT = 0;
+    function loop(t){
+      const now = t || 0;
+      const dt = Math.min(0.033, (now - lastT)/1000 || 0);
+      lastT = now;
+
+      if (running && !gameOver){
+        update(dt);
+      }
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    // =============== Input =============================
+    function startOrResume(){
+      if (gameOver) return;
+      running = true;
+      hideOverlay();
+      userInteracted();
+      // If we were sitting idle before a serve, ensure a round exists
+      if (!serving && ball.vx === 0 && ball.vy === 0){
+        resetRound(Math.random() < 0.5);
+      }
+    }
+
+    window.addEventListener("keydown", (e) => {
+      userInteracted();
+
+      const k = e.key.toLowerCase();
+      if (k === "w" || e.key === "ArrowUp") {
+        keys.up = true;
+        e.preventDefault();
+      }
+      if (k === "s" || e.key === "ArrowDown") {
+        keys.down = true;
+        e.preventDefault();
+      }
+
+      if (e.key === " "){
+        startOrResume();
+        e.preventDefault();
+      }
+    });
+
+    window.addEventListener("keyup", (e) => {
+      const k = e.key.toLowerCase();
+      if (k === "w" || e.key === "ArrowUp") keys.up = false;
+      if (k === "s" || e.key === "ArrowDown") keys.down = false;
+    });
+
+    function setPaddleFromPointer(clientY){
+      const rect = canvas.getBoundingClientRect();
+      const y = clientY - rect.top;
+      // Estimate paddle velocity from pointer movement by updating vy toward target
+      const target = clamp(y - paddleL.h/2, 0, H - paddleL.h);
+      const dy = target - paddleL.y;
+      // "vy" is used for spin; approximate it from dy per frame scale
+      paddleL.vy = clamp(dy * 24, -H * 2.0, H * 2.0);
+      paddleL.y = target;
+    }
+
+    canvas.addEventListener("pointerdown", (e) => {
+      userInteracted();
+      pointerActive = true;
+      canvas.setPointerCapture(e.pointerId);
+      setPaddleFromPointer(e.clientY);
+      startOrResume();
+    });
+
+    canvas.addEventListener("pointermove", (e) => {
+      if (!pointerActive) return;
+      setPaddleFromPointer(e.clientY);
+    });
+
+    canvas.addEventListener("pointerup", () => {
+      pointerActive = false;
+      paddleL.vy = 0;
+    });
+
+    startBtn.addEventListener("click", startOrResume);
+    resetBtn.addEventListener("click", () => { userInteracted(); resetGame(); });
+
+    aiSel.addEventListener("change", () => {
+      if (!gameOver && !running){
+        showOverlay("", "AI changed. Start/Resume to play.");
+      }
+    });
+
+    // =============== Resize ============================
+    let resizeTimer = null;
+    window.addEventListener("resize", () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(resizeCanvas, 50);
+    });
+
+    // =============== Init ==============================
+    resizeCanvas();
+    resetGame();
+    requestAnimationFrame(loop);
+  </script>
+  </div>
+
+  <footer class="bg-dark text-muted p-5">
+    <div class="container">
+      <div class="row">
+        <div class="col-md-6 text-center">
+          <p class="mb-1">Showcase of side projects, videos and writing about the demoscene, comics, computer history and development.</p>
+        </div>
+        <div class="col-md-3 text-center">
+          <p class="mb-1"><a href="#" class="btn btn-sm btn-outline-secondary">Back to top</a></p>
+        </div>
+        <div class="col-md-3 text-center">
+          <p class="mb-1"><a href="../privacy-policy.html" class="btn btn-sm btn-outline-light">Privacy Policy</a></p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../js/bootstrap.bundle.min.js"></script>
+  <script src="../js/search.js"></script>
+</body>
+</html>

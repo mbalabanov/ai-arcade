@@ -1,0 +1,1253 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Space Invaders | Marin Comics</title>
+  <link rel="stylesheet" href="../css/bootstrap.min.css" />
+  <style>
+    .mc-game-wrapper{
+      margin:0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: 
+        linear-gradient(to bottom,
+          #1a4d2e 0%,
+          #0f3a1f 10%,
+          #0d2818 20%,
+          #2d4a5e 40%,
+          #1e7d8f 50%,
+          #4fb3bf 52%,
+          #ff6347 55%,
+          #ffb347 58%,
+          #ff6347 61%,
+          #4fb3bf 64%,
+          #1e7d8f 67%,
+          #2d4a5e 75%,
+          #0d2818 85%,
+          #0f3a1f 95%,
+          #1a4d2e 100%
+        );
+      color:#eee;
+      min-height:100vh;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+    }
+    .app{
+      width: min(96vw, 980px);
+      display:flex;
+      flex-direction:column;
+      gap: 10px;
+      padding: 12px;
+      box-sizing:border-box;
+    }
+    .topbar{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap: 10px;
+      flex-wrap:wrap;
+    }
+    .stats{
+      display:flex;
+      gap: 14px;
+      flex-wrap:wrap;
+      font-weight:600;
+    }
+    button{
+      font: inherit;
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid #444;
+      background:#1c1c1c;
+      color:#eee;
+      cursor:pointer;
+    }
+    button:hover{ background:#242424; }
+    button:disabled{
+      opacity: 0.4;
+      cursor: not-allowed;
+      background:#1c1c1c;
+    }
+
+    .stage{
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      min-height: 280px;
+      max-height: 78vh;
+      border-radius: 14px;
+      overflow:hidden;
+      box-shadow: 0 10px 30px rgba(0,0,0,.5);
+      background: linear-gradient(to bottom, #1a3a5c 0%, #0d1b2a 50%, #1a0a2e 100%);
+      position:relative;
+    }
+    canvas{
+      width:100%;
+      height:100%;
+      display:block;
+      touch-action:none;
+    }
+    .hint{
+      color:#bbb;
+      font-size:0.95rem;
+      line-height:1.25;
+      text-align:center;
+    }
+
+    .titleImage{
+      width: 100%;
+      max-width: clamp(150px, 35vw, 240px);
+      height: auto;
+      display: block;
+      margin: 0 auto;
+      border-radius: 12px;
+    }
+
+    .backButton {
+      display: inline-block;
+      padding: 10px 24px;
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 600;
+      text-decoration: none;
+      color: #1a1a1a;
+      background: linear-gradient(135deg, #e8e8e8 0%, #ffffff 25%, #c0c0c0 50%, #ffffff 75%, #b8b8b8 100%);
+      border-radius: 10px;
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 0 20px rgba(255, 255, 255, 0.4), 0 4px 12px rgba(0, 0, 0, 0.3);
+      transition: all 0.2s ease;
+      text-shadow: 0 1px 2px rgba(255, 255, 255, 0.5);
+      margin: 0 auto;
+    }
+
+    .backButton:hover {
+      background: linear-gradient(135deg, #f5f5f5 0%, #ffffff 25%, #d0d0d0 50%, #ffffff 75%, #c8c8c8 100%);
+      box-shadow: 0 0 25px rgba(255, 255, 255, 0.6), 0 6px 16px rgba(0, 0, 0, 0.4);
+      transform: translateY(-2px);
+    }
+
+    .backButton:active {
+      transform: translateY(0);
+      box-shadow: 0 0 15px rgba(255, 255, 255, 0.3), 0 2px 8px rgba(0, 0, 0, 0.3);
+    }
+
+    .buttonWrapper {
+      display: flex;
+      justify-content: center;
+    }
+
+    .gameMessage{
+      text-align: center;
+      font-size: 1rem;
+      color: #eee;
+      font-weight: 600;
+      min-height: 1.5em;
+    }
+
+    .overlay{
+      position:absolute;
+      inset:0;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      pointer-events:none;
+      text-align:center;
+      padding: 14px;
+      box-sizing:border-box;
+      font-weight:800;
+      font-size: clamp(18px, 3vw, 34px);
+      text-shadow: 0 2px 12px rgba(0,0,0,.75);
+    }
+    .overlay small{
+      display:block;
+      margin-top: 8px;
+      font-weight:500;
+      font-size: clamp(12px, 1.6vw, 16px);
+      color:#ddd;
+    }
+  </style>
+</head>
+<body>
+  <nav class="navbar navbar-expand-lg bg-primary bg-gradient" data-bs-theme="dark">
+    <div class="container">
+      <a class="navbar-brand" href="https://marincomics.com"><img src="https://marincomics.com/img/marincomics-logo-sm.webp" alt="Marin Comics" width="200px" class="mt-2" /></a>
+      <button class="navbar-toggler text-white border-white bg-light" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMarinComics" aria-controls="navbarMarinComics" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="navbarMarinComics">
+        <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+          <li class="nav-item"><a class="nav-link link-light" href="../writing.html">Writing</a></li>
+          <li class="nav-item"><a class="nav-link link-light" href="../dev.html">Dev</a></li>
+          <li class="nav-item"><a class="nav-link link-light" href="../videos.html">Videos</a></li>
+          <li class="nav-item"><a class="nav-link link-light" href="../comics.html">Comics</a></li>
+          <li class="nav-item"><a class="nav-link link-light" href="../about.html">About</a></li>
+        </ul>
+        <a href="#" class="btn btn-outline-light" onclick="triggerSearch()">Search Site</a>
+        <a rel="noopener" href="https://buymeacoffee.com/marincomics" target="_blank" class="btn btn-warning m-1">Buy Me A Coffee</a>
+      </div>
+    </div>
+  </nav>
+
+  <div class="mc-game-wrapper">
+  <div class="app">
+    <img src="img/invaders.webp" alt="Invaders" class="titleImage">
+
+    <div class="buttonWrapper">
+      <a href="arcade-gallery.html" class="backButton">Back to AI Arcade</a>
+    </div>
+
+    <div class="topbar">
+      <div class="stats">
+        <div>Score: <span id="score">0</span></div>
+        <div>Lives: <span id="lives">3</span></div>
+        <div>Wave: <span id="wave">1</span></div>
+      </div>
+      <div>
+        <button id="startBtn" type="button">Start / Resume</button>
+        <button id="pauseBtn" type="button" disabled>Pause</button>
+        <button id="resetBtn" type="button">Reset</button>
+      </div>
+    </div>
+
+    <div class="gameMessage" id="gameMessage"></div>
+
+    <div class="stage" id="stage">
+      <canvas id="c"></canvas>
+      <div class="overlay" id="overlay" hidden><div id="overlayText"></div></div>
+    </div>
+
+    <div class="hint">
+      Keyboard: ← → / A D to move, Space to shoot (1 bullet max).
+      Touch: drag to move, tap to shoot. (Audio starts after first click/tap.)
+    </div>
+  </div>
+
+  <script>
+    // =========================
+    // Responsive canvas
+    // =========================
+    const canvas = document.getElementById("c");
+    const ctx = canvas.getContext("2d");
+    const stageEl = document.getElementById("stage");
+
+    const overlayEl = document.getElementById("overlay");
+    const overlayTextEl = document.getElementById("overlayText");
+    const gameMessageEl = document.getElementById("gameMessage");
+
+    const scoreEl = document.getElementById("score");
+    const livesEl = document.getElementById("lives");
+    const waveEl  = document.getElementById("wave");
+
+    const startBtn = document.getElementById("startBtn");
+    const pauseBtn = document.getElementById("pauseBtn");
+    const resetBtn = document.getElementById("resetBtn");
+
+    let W = 800, H = 500, dpr = 1;
+    function resizeCanvas(){
+      const rect = stageEl.getBoundingClientRect();
+      const cssW = Math.max(240, Math.floor(rect.width));
+      const cssH = Math.max(200, Math.floor(rect.height));
+      dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
+      W = cssW; H = cssH;
+      canvas.width = Math.floor(W * dpr);
+      canvas.height = Math.floor(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    // =========================
+    // Helpers
+    // =========================
+    const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+    const rand = (a,b) => a + Math.random()*(b-a);
+
+    function showOverlay(text, sub){
+      overlayTextEl.innerHTML = `${text}${sub ? `<small>${sub}</small>` : ""}`;
+      overlayEl.hidden = false;
+    }
+    function hideOverlay(){ overlayEl.hidden = true; }
+
+    function showMessage(text){
+      gameMessageEl.textContent = text;
+    }
+    function hideMessage(){
+      gameMessageEl.textContent = "";
+    }
+
+    // =========================
+    // Web Audio (marching + SFX)
+    // =========================
+    let audioCtx = null;
+    let audioReady = false;
+
+    function ensureAudio(){
+      if (audioReady) return;
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      audioReady = true;
+    }
+
+    function beep({freq=440, dur=0.06, type="square", gain=0.04}={}){
+      if (!audioReady) return;
+      const t0 = audioCtx.currentTime;
+
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t0);
+
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(gain, t0 + 0.005);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+
+      osc.connect(g).connect(audioCtx.destination);
+      osc.start(t0);
+      osc.stop(t0 + dur + 0.02);
+    }
+
+    // tiny bass "thump" on beats 1 and 3
+    function thump(strength=1){
+      if (!audioReady) return;
+      const f = 70 * strength;
+      beep({ freq: f, dur: 0.09, type: "sine", gain: 0.06 * strength });
+    }
+
+    // Marching sound: 4-step sequence with pitch rising as invaders get fewer
+    function marchSound(stepIndex, aliveCount, totalCount){
+      const remainingRatio = aliveCount / totalCount;
+      const base = 115 + (1 - remainingRatio) * 240; // increases as fewer remain
+      const seq = [0.92, 1.00, 1.08, 1.16];
+      const f = base * seq[stepIndex % 4];
+      beep({ freq: f, dur: 0.055, type: "square", gain: 0.045 });
+
+      // beats 1 and 3 (index 0 and 2) get a bass layer
+      if (stepIndex % 4 === 0 || stepIndex % 4 === 2){
+        const strength = clamp(0.85 + (1 - remainingRatio) * 0.5, 0.8, 1.3);
+        thump(strength);
+      }
+    }
+
+    function shootSound(){ beep({ freq: 620, dur: 0.05, type: "square", gain: 0.04 }); }
+    function hitSound(){ beep({ freq: 180, dur: 0.08, type: "sawtooth", gain: 0.03 }); }
+    function ufoSound(){ beep({ freq: 420, dur: 0.12, type: "triangle", gain: 0.04 }); }
+
+    // =========================
+    // Game state
+    // =========================
+    let running = false;
+    let gameOver = false;
+
+    let score = 0;
+    let lives = 3;
+    let wave = 1;
+
+    // Input
+    const keys = { left:false, right:false, shoot:false };
+    let pointerActive = false;
+    let pointerX = 0;
+    let hitPauseTimer = 0;
+
+    // Player
+    const player = { x:0, y:0, w:50, h:18, speed:0, cooldown:0, hitFlash:0 };
+
+    // Bullets (player: ONE bullet max)
+    let playerBullets = [];
+    let invaderBullets = [];
+
+    // Explosions
+    let explosions = [];
+
+    // Invader grid
+    let invaders = [];
+    const swarm = {
+      x: 0, y: 0,
+      cols: 11, rows: 5,
+      gapX: 10, gapY: 10,
+      iw: 28, ih: 18,
+      dir: 1,
+
+      // Marching
+      stepTimer: 0,
+      stepIntervalBase: 0.58, // base before scaling
+      stepInterval: 0.58,
+      stepX: 0,
+      stepDown: 0,
+      stepDownBase: 0,        // computed from H
+      edgePad: 18,
+
+      marchFrame: 0,
+      marchBeat: 0
+    };
+
+    // Per-row types & scores
+    const rowType = (r) => {
+      if (r <= 0) return { type: "A", score: 30 };
+      if (r <= 2) return { type: "B", score: 20 };
+      return { type: "C", score: 10 };
+    };
+
+    // Barriers
+    let barriers = [];
+
+    // UFO
+    const ufo = {
+      active: false,
+      x: 0, y: 0,
+      w: 70, h: 18,
+      vx: 0,
+      nextTimer: 0,
+      score: 100
+    };
+
+    function updateHUD(){
+      scoreEl.textContent = String(score);
+      livesEl.textContent = String(lives);
+      waveEl.textContent = String(wave);
+    }
+
+    function computeSizes(){
+      const minDim = Math.min(W, H);
+
+      player.w = Math.round(W * 0.07);
+      player.h = Math.max(14, Math.round(minDim * 0.035));
+      player.y = Math.round(H * 0.90);
+      player.speed = W * 0.75;
+
+      swarm.cols = 11;
+      swarm.rows = 5;
+      swarm.gapX = Math.round(W * 0.012);
+      swarm.gapY = Math.round(H * 0.018);
+      swarm.iw = Math.max(18, Math.round(W * 0.035));
+      swarm.ih = Math.max(12, Math.round(H * 0.030));
+      swarm.edgePad = Math.round(W * 0.05);
+
+      swarm.stepX = Math.max(6, Math.round(W * 0.012));
+
+      // Step down increases a bit with wave to create pressure
+      swarm.stepDownBase = Math.round(H * 0.045);
+      swarm.stepDown = Math.round(swarm.stepDownBase * (1 + (wave-1) * 0.03));
+
+      // Base interval decreases with wave, but still clamped
+      swarm.stepIntervalBase = clamp(0.58 - (wave-1)*0.02, 0.16, 0.58);
+
+      // UFO sizes/pos
+      ufo.w = Math.max(56, Math.round(W * 0.10));
+      ufo.h = Math.max(14, Math.round(H * 0.032));
+      ufo.y = Math.round(H * 0.08);
+      ufo.score = 100 + (wave-1) * 25;
+
+      player.x = clamp(player.x || (W - player.w)/2, 0, W - player.w);
+    }
+
+    function spawnSwarm(){
+      invaders = [];
+      swarm.x = swarm.edgePad;
+      swarm.y = Math.round(H * 0.16);
+      swarm.dir = 1;
+
+      swarm.stepTimer = 0;
+      swarm.marchFrame = 0;
+      swarm.marchBeat = 0;
+
+      // Start interval from base; will be scaled each step
+      swarm.stepInterval = swarm.stepIntervalBase;
+
+      for (let r = 0; r < swarm.rows; r++){
+        const info = rowType(r);
+        for (let c = 0; c < swarm.cols; c++){
+          invaders.push({ r, c, alive: true, type: info.type, value: info.score });
+        }
+      }
+    }
+
+    function buildBarriers(){
+      barriers = [];
+      const barrierCount = 4;
+      const top = Math.round(H * 0.78);
+      const bw = Math.round(W * 0.11);
+      const bh = Math.round(H * 0.07);
+      const block = Math.max(6, Math.round(Math.min(W,H) * 0.012));
+      const gap = (W - barrierCount*bw) / (barrierCount + 1);
+
+      for (let i = 0; i < barrierCount; i++){
+        const x0 = Math.round(gap + i*(bw + gap));
+        const y0 = top;
+        const blocks = [];
+
+        for (let y = 0; y < bh; y += block){
+          for (let x = 0; x < bw; x += block){
+            const nx = x / bw, ny = y / bh;
+            const notch = (ny > 0.55 && nx > 0.35 && nx < 0.65);
+            if (notch) continue;
+            blocks.push({ x: x0 + x, y: y0 + y, s: block, hp: 2 });
+          }
+        }
+        barriers.push(blocks);
+      }
+    }
+
+    function resetUFO(){
+      ufo.active = false;
+      ufo.nextTimer = rand(6.0, 12.0);
+    }
+
+    function startUFO(){
+      ufo.active = true;
+      const fromLeft = Math.random() < 0.5;
+      ufo.x = fromLeft ? -ufo.w - 10 : W + 10;
+      ufo.vx = (fromLeft ? 1 : -1) * (W * rand(0.16, 0.24));
+      ufoSound();
+    }
+
+    function resetGame(full=true){
+      running = false;
+      gameOver = false;
+      hitPauseTimer = 0;
+
+      if (full){
+        score = 0;
+        lives = 3;
+        wave = 1;
+      }
+
+      computeSizes();
+      player.x = (W - player.w)/2;
+      player.cooldown = 0;
+
+      playerBullets = [];
+      invaderBullets = [];
+
+      spawnSwarm();
+      buildBarriers();
+      resetUFO();
+      updateHUD();
+
+      showMessage("Press Start/Resume. (Space to shoot)");
+    }
+
+    function nextWave(){
+      wave += 1;
+      computeSizes();
+      playerBullets = [];
+      invaderBullets = [];
+      spawnSwarm();
+      buildBarriers();
+      resetUFO();
+      updateHUD();
+      showOverlay(`Wave ${wave}`, "Press Start/Resume");
+      running = false;
+    }
+
+    // =========================
+    // Bullets + collisions
+    // =========================
+    function rectsOverlap(a,b){
+      return a.x < b.x + b.w && a.x + a.w > b.x &&
+             a.y < b.y + b.h && a.y + a.h > b.y;
+    }
+
+    function invaderRect(inv){
+      const x = swarm.x + inv.c * (swarm.iw + swarm.gapX);
+      const y = swarm.y + inv.r * (swarm.ih + swarm.gapY);
+      return { x, y, w: swarm.iw, h: swarm.ih };
+    }
+
+    function aliveInvaders(){
+      return invaders.filter(v => v.alive);
+    }
+
+    function swarmBounds(){
+      const alive = aliveInvaders();
+      if (alive.length === 0) return { left:0,right:0,top:0,bottom:0 };
+
+      let left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity;
+      for (const inv of alive){
+        const r = invaderRect(inv);
+        left = Math.min(left, r.x);
+        right = Math.max(right, r.x + r.w);
+        top = Math.min(top, r.y);
+        bottom = Math.max(bottom, r.y + r.h);
+      }
+      return { left, right, top, bottom };
+    }
+
+    function shootPlayer(){
+      if (playerBullets.length > 0) return;
+      if (player.cooldown > 0) return;
+
+      const bw = Math.max(3, Math.round(W * 0.004));
+      const bh = Math.max(10, Math.round(H * 0.03));
+
+      playerBullets.push({
+        x: player.x + player.w/2 - bw/2,
+        y: player.y - bh - 2,
+        w: bw, h: bh,
+        vy: -H * 0.95
+      });
+      player.cooldown = 0.18;
+      shootSound();
+    }
+
+    function shootInvader(x, y){
+      const bw = Math.max(3, Math.round(W * 0.004));
+      const bh = Math.max(10, Math.round(H * 0.03));
+      invaderBullets.push({
+        x: x - bw/2,
+        y: y + 2,
+        w: bw, h: bh,
+        vy: H * 0.60
+      });
+    }
+
+    function hitBarrier(b){
+      for (const blocks of barriers){
+        for (const blk of blocks){
+          if (blk.hp <= 0) continue;
+          const r = { x: blk.x, y: blk.y, w: blk.s, h: blk.s };
+          if (rectsOverlap(b, r)){
+            blk.hp -= 1;
+            b._dead = true;
+            return true;
+          }
+        }
+      }
+      return false;
+    }
+
+    // =========================
+    // Marching: discrete movement, edge behavior, sound
+    // =========================
+    let invaderShotTimer = 0;
+
+    function updateStepInterval(aliveCount){
+      const total = swarm.cols * swarm.rows;
+      const remainingRatio = aliveCount / total;
+
+      // Faster as fewer remain; also slightly faster with wave.
+      // Using an exponential-ish curve via remainingRatio^0.85 for a nice feel.
+      const curve = Math.pow(remainingRatio, 0.85);
+      const base = swarm.stepIntervalBase;
+      const scaled = base * (0.35 + curve * 0.95);
+      return clamp(scaled, 0.10, 0.60);
+    }
+
+    function doMarchStep(){
+      const alive = aliveInvaders();
+      const total = swarm.cols * swarm.rows;
+
+      // Toggle animation frame
+      swarm.marchFrame = 1 - swarm.marchFrame;
+
+      // Move horizontally by stepX
+      swarm.x += swarm.dir * swarm.stepX;
+
+      // Edge checks
+      let hitEdge = false;
+      const b = swarmBounds();
+
+      if (b.right > W - swarm.edgePad && swarm.dir === 1){
+        swarm.dir = -1;
+        hitEdge = true;
+      } else if (b.left < swarm.edgePad && swarm.dir === -1){
+        swarm.dir = 1;
+        hitEdge = true;
+      }
+
+      // If edge hit: step down MORE and speed up a bit
+      if (hitEdge){
+        swarm.y += Math.round(swarm.stepDown * 1.15);
+        swarm.stepInterval = clamp(swarm.stepInterval * 0.90, 0.09, 0.60);
+      } else {
+        // otherwise follow the normal alive-scaling
+        swarm.stepInterval = updateStepInterval(alive.length);
+      }
+
+      // Sound is synced to each step
+      marchSound(swarm.marchBeat, alive.length, total);
+      swarm.marchBeat = (swarm.marchBeat + 1) % 4;
+    }
+
+    // =========================
+    // Update / draw
+    // =========================
+    function update(dt){
+      // Player movement - prioritize pointer control over keyboard
+      if (pointerActive){
+        const target = pointerX - player.w/2;
+        const follow = 20;
+        player.x += (target - player.x) * (1 - Math.exp(-follow * dt));
+      } else {
+        // Only use keyboard if pointer is not active
+        if (keys.left) player.x -= player.speed * dt;
+        if (keys.right) player.x += player.speed * dt;
+      }
+      player.x = clamp(player.x, 0, W - player.w);
+
+      // Cooldowns
+      player.cooldown = Math.max(0, player.cooldown - dt);
+      
+      // Hit flash
+      if (player.hitFlash > 0) {
+        player.hitFlash -= 1;
+        // After flash completes, pause the game
+        if (player.hitFlash === 0 && lives > 0) {
+          running = false;
+          hitPauseTimer = 3.0; // Auto-resume after 3 seconds
+          showOverlay("Hit!", "Press any key, click, or tap to continue");
+        }
+      }
+
+      // Hit pause auto-resume countdown
+      if (hitPauseTimer > 0) {
+        hitPauseTimer -= dt;
+        if (hitPauseTimer <= 0) {
+          hitPauseTimer = 0;
+          if (!running && !gameOver && lives > 0) {
+            running = true;
+            pauseBtn.disabled = false;
+            hideOverlay();
+            hideMessage();
+          }
+        }
+      }
+
+      // Update explosions
+      for (const exp of explosions) {
+        exp.life -= dt;
+      }
+      explosions = explosions.filter(exp => exp.life > 0);
+
+      // Shooting input
+      if (keys.shoot){
+        shootPlayer();
+        keys.shoot = false;
+      }
+
+      // Marching steps (discrete)
+      swarm.stepTimer += dt;
+      while (swarm.stepTimer >= swarm.stepInterval){
+        swarm.stepTimer -= swarm.stepInterval;
+        doMarchStep();
+      }
+
+      // Lose if invaders reach player line
+      const bounds = swarmBounds();
+      if (bounds.bottom >= player.y - 6){
+        lives = 0;
+        updateHUD();
+        gameOver = true;
+        running = false;
+        showOverlay("Defeat", "Invaders reached you. Press Reset.");
+        return;
+      }
+
+      // UFO spawn/update
+      if (!ufo.active){
+        ufo.nextTimer -= dt;
+        if (ufo.nextTimer <= 0){
+          startUFO();
+        }
+      } else {
+        ufo.x += ufo.vx * dt;
+        if (ufo.vx > 0 && ufo.x > W + 20) resetUFO();
+        if (ufo.vx < 0 && ufo.x + ufo.w < -20) resetUFO();
+      }
+
+      // Update bullets
+      for (const b of playerBullets) b.y += b.vy * dt;
+      for (const b of invaderBullets) b.y += b.vy * dt;
+
+      playerBullets = playerBullets.filter(b => b.y + b.h > -50 && !b._dead);
+      invaderBullets = invaderBullets.filter(b => b.y < H + 50 && !b._dead);
+
+      // Invader shooting (bottom-most per column)
+      invaderShotTimer -= dt;
+      const alive = aliveInvaders();
+      if (alive.length > 0 && invaderShotTimer <= 0){
+        const bottomByCol = new Map();
+        for (const inv of alive){
+          const prev = bottomByCol.get(inv.c);
+          if (!prev || inv.r > prev.r) bottomByCol.set(inv.c, inv);
+        }
+        const shooters = Array.from(bottomByCol.values());
+        const pick = shooters[Math.floor(Math.random() * shooters.length)];
+        const r = invaderRect(pick);
+        shootInvader(r.x + r.w/2, r.y + r.h);
+
+        const pressure = 1 + (1 - alive.length / (swarm.cols * swarm.rows)) * 1.5;
+        invaderShotTimer = clamp(0.95 / (pressure + wave * 0.16), 0.14, 0.95);
+      }
+
+      // Collisions: player bullet vs UFO / invaders / barriers
+      for (const b of playerBullets){
+        if (b._dead) continue;
+
+        if (ufo.active){
+          const ur = { x: ufo.x, y: ufo.y, w: ufo.w, h: ufo.h };
+          if (rectsOverlap(b, ur)){
+            b._dead = true;
+            ufo.active = false;
+            score += ufo.score;
+            hitSound();
+            // Add explosion for UFO (wider than regular enemies)
+            explosions.push({
+              x: ufo.x + ufo.w / 2,
+              y: ufo.y + ufo.h / 2,
+              radius: Math.max(ufo.w, ufo.h) * 0.7,
+              life: 0.4
+            });
+          }
+        }
+
+        if (!b._dead){
+          for (const inv of invaders){
+            if (!inv.alive) continue;
+            const r = invaderRect(inv);
+            if (rectsOverlap(b, r)){
+              inv.alive = false;
+              b._dead = true;
+              score += inv.value;
+              hitSound();
+              // Add explosion
+              explosions.push({
+                x: r.x + r.w / 2,
+                y: r.y + r.h / 2,
+                radius: Math.max(r.w, r.h) * 0.6,
+                life: 0.4 // duration in seconds
+              });
+              break;
+            }
+          }
+        }
+
+        if (!b._dead) hitBarrier(b);
+      }
+
+      // Collisions: invader bullets vs barriers + player
+      for (const b of invaderBullets){
+        if (b._dead) continue;
+        if (hitBarrier(b)) continue;
+
+        const pRect = { x: player.x, y: player.y, w: player.w, h: player.h };
+        if (rectsOverlap(b, pRect)){
+          b._dead = true;
+          lives -= 1;
+          player.hitFlash = 18; // Flash 3 times (6 frames per flash = 18 total)
+          updateHUD();
+          hitSound();
+
+          if (lives <= 0){
+            gameOver = true;
+            running = false;
+            showOverlay("Game Over", "Press Reset to try again");
+            return;
+          }
+          // Don't pause immediately - let flash animation complete first
+          invaderBullets = [];
+          playerBullets = [];
+        }
+      }
+
+      playerBullets = playerBullets.filter(b => !b._dead);
+      invaderBullets = invaderBullets.filter(b => !b._dead);
+
+      // Win condition
+      if (aliveInvaders().length === 0){
+        nextWave();
+        return;
+      }
+
+      updateHUD();
+    }
+
+    function drawInvader(r, type, frame, row){
+      const x = r.x, y = r.y, w = r.w, h = r.h;
+
+      // Define colors for each row (row 0-4)
+      const rowColors = [
+        { glow: "#ff4da6", colors: ["#ff69b4", "#ff1493", "#c71585"] },  // Row 0: Hot pink/magenta
+        { glow: "#ff8c42", colors: ["#ff9966", "#ff6633", "#cc5522"] },  // Row 1: Orange
+        { glow: "#ffeb3b", colors: ["#ffdd55", "#ffcc00", "#ccaa00"] },  // Row 2: Yellow
+        { glow: "#4dffb8", colors: ["#66ffcc", "#33ff99", "#22cc77"] },  // Row 3: Cyan/mint
+        { glow: "#6b8fff", colors: ["#7799ff", "#5577ff", "#4455cc"] }   // Row 4: Blue
+      ];
+
+      const colorSet = rowColors[row] || rowColors[4]; // Default to blue if out of range
+
+      // Set glow for this row
+      ctx.shadowColor = colorSet.glow;
+      ctx.shadowBlur = 8;
+      
+      // Metallic gradient for this row
+      const gradient = ctx.createLinearGradient(x, y, x, y + h);
+      gradient.addColorStop(0, colorSet.colors[0]);
+      gradient.addColorStop(0.4, colorSet.colors[1]);
+      gradient.addColorStop(1, colorSet.colors[2]);
+      
+      ctx.fillStyle = gradient;
+      ctx.fillRect(x, y, w, h);
+      
+      // Reset shadow
+      ctx.shadowBlur = 0;
+
+      // Interior boxes (eyes, mouth, legs) use complementary color per row
+      const compColors = [
+        "#6bff9f", // complement to magenta row
+        "#33c7ff", // complement to orange row
+        "#7a4dff", // complement to yellow row
+        "#ff66cc", // complement to mint row
+        "#ff9a4d"  // complement to blue row
+      ];
+      ctx.fillStyle = compColors[row] || compColors[compColors.length - 1];
+      ctx.fillRect(x + w*0.22, y + h*0.28, w*0.14, h*0.20);
+      ctx.fillRect(x + w*0.64, y + h*0.28, w*0.14, h*0.20);
+
+      // mouth notch varies by type
+      if (type === "A"){
+        ctx.fillRect(x + w*0.44, y + h*0.62, w*0.12, h*0.18);
+      } else if (type === "B"){
+        ctx.fillRect(x + w*0.36, y + h*0.62, w*0.28, h*0.14);
+      } else {
+        ctx.fillRect(x + w*0.40, y + h*0.60, w*0.20, h*0.18);
+      }
+
+      // frame toggles "legs"
+      if (frame === 0){
+        ctx.fillRect(x + w*0.12, y + h*0.82, w*0.20, h*0.18);
+        ctx.fillRect(x + w*0.68, y + h*0.82, w*0.20, h*0.18);
+      } else {
+        ctx.fillRect(x + w*0.28, y + h*0.82, w*0.18, h*0.18);
+        ctx.fillRect(x + w*0.54, y + h*0.82, w*0.18, h*0.18);
+      }
+    }
+
+    function draw(){
+      ctx.clearRect(0,0,W,H);
+
+      // starfield
+      ctx.globalAlpha = 0.20;
+      ctx.fillStyle = "#fff";
+      const starCount = Math.floor(W * H / 22000);
+      for (let i=0;i<starCount;i++){
+        const x = (i * 9973) % W;
+        const y = (i * 6113) % H;
+        ctx.fillRect(x, y, 1, 1);
+      }
+      ctx.globalAlpha = 1;
+
+      // UFO
+      if (ufo.active){
+        ctx.save();
+        ctx.shadowColor = "#ffdd00";
+        ctx.shadowBlur = 12;
+        
+        // Blue metallic gradient
+        const gradient = ctx.createLinearGradient(ufo.x, ufo.y, ufo.x, ufo.y + ufo.h);
+        gradient.addColorStop(0, "#88ccff");
+        gradient.addColorStop(0.5, "#4488cc");
+        gradient.addColorStop(1, "#2255aa");
+        
+        ctx.fillStyle = gradient;
+        
+        // Draw rounded rectangle
+        const radius = ufo.h * 0.4;
+        ctx.beginPath();
+        ctx.moveTo(ufo.x + radius, ufo.y);
+        ctx.lineTo(ufo.x + ufo.w - radius, ufo.y);
+        ctx.arcTo(ufo.x + ufo.w, ufo.y, ufo.x + ufo.w, ufo.y + radius, radius);
+        ctx.lineTo(ufo.x + ufo.w, ufo.y + ufo.h - radius);
+        ctx.arcTo(ufo.x + ufo.w, ufo.y + ufo.h, ufo.x + ufo.w - radius, ufo.y + ufo.h, radius);
+        ctx.lineTo(ufo.x + radius, ufo.y + ufo.h);
+        ctx.arcTo(ufo.x, ufo.y + ufo.h, ufo.x, ufo.y + ufo.h - radius, radius);
+        ctx.lineTo(ufo.x, ufo.y + radius);
+        ctx.arcTo(ufo.x, ufo.y, ufo.x + radius, ufo.y, radius);
+        ctx.closePath();
+        ctx.fill();
+        
+        // Window with orange glow and red fill
+        ctx.shadowColor = "#ff8800";
+        ctx.shadowBlur = 10;
+        ctx.fillStyle = "#ff3333";
+        ctx.fillRect(ufo.x + ufo.w*0.15, ufo.y + ufo.h*0.20, ufo.w*0.70, ufo.h*0.18);
+        
+        ctx.restore();
+      }
+
+      // barriers
+      ctx.shadowColor = "rgba(0, 0, 0, 0.8)";
+      ctx.shadowBlur = 4;
+      ctx.shadowOffsetY = 2;
+      for (const blocks of barriers){
+        for (const blk of blocks){
+          if (blk.hp <= 0) continue;
+          ctx.globalAlpha = blk.hp === 2 ? 0.95 : 0.60;
+          
+          // Gunmetal gray gradient
+          const gradient = ctx.createLinearGradient(blk.x, blk.y, blk.x, blk.y + blk.s);
+          gradient.addColorStop(0, "#6b7480");
+          gradient.addColorStop(0.5, "#4a5158");
+          gradient.addColorStop(1, "#2c3136");
+          
+          ctx.fillStyle = gradient;
+          ctx.fillRect(blk.x, blk.y, blk.s, blk.s);
+        }
+      }
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetY = 0;
+      ctx.globalAlpha = 1;
+
+      // invaders
+      for (const inv of invaders){
+        if (!inv.alive) continue;
+        const r = invaderRect(inv);
+        drawInvader(r, inv.type, swarm.marchFrame, inv.r);
+      }
+
+      // explosions
+      for (const exp of explosions) {
+        const alpha = Math.min(1, exp.life / 0.2); // fade out in last 0.2s
+        const gradient = ctx.createRadialGradient(exp.x, exp.y, 0, exp.x, exp.y, exp.radius);
+        gradient.addColorStop(0, `rgba(255, 50, 50, ${alpha * 0.9})`);
+        gradient.addColorStop(0.4, `rgba(255, 100, 50, ${alpha * 0.6})`);
+        gradient.addColorStop(0.7, `rgba(255, 150, 0, ${alpha * 0.3})`);
+        gradient.addColorStop(1, 'rgba(255, 150, 0, 0)');
+        ctx.fillStyle = gradient;
+        ctx.beginPath();
+        ctx.arc(exp.x, exp.y, exp.radius, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // player
+      ctx.shadowColor = "rgba(0, 0, 0, 0.9)";
+      ctx.shadowBlur = 6;
+      ctx.shadowOffsetX = 3;
+      ctx.shadowOffsetY = 4;
+      
+      if (player.hitFlash > 0) {
+        // Flash red 3 times (on for 3 frames, off for 3 frames)
+        const flashCycle = Math.floor(player.hitFlash / 3) % 2;
+        if (flashCycle === 1) {
+          ctx.shadowColor = "#ff8800";
+          ctx.shadowBlur = 15;
+          ctx.shadowOffsetX = 0;
+          ctx.shadowOffsetY = 0;
+          ctx.fillStyle = "#ff3333";
+        } else {
+          // Chrome-like gradient for white flash
+          const gradientBase = ctx.createLinearGradient(player.x, player.y, player.x + player.w, player.y);
+          gradientBase.addColorStop(0, "#c8d0d8");
+          gradientBase.addColorStop(0.3, "#ffffff");
+          gradientBase.addColorStop(0.7, "#e8e8e8");
+          gradientBase.addColorStop(1, "#b0b8c0");
+          ctx.fillStyle = gradientBase;
+        }
+      } else {
+        // Chrome-like gradient
+        const gradientBase = ctx.createLinearGradient(player.x, player.y, player.x + player.w, player.y);
+        gradientBase.addColorStop(0, "#c8d0d8");
+        gradientBase.addColorStop(0.3, "#ffffff");
+        gradientBase.addColorStop(0.7, "#e8e8e8");
+        gradientBase.addColorStop(1, "#b0b8c0");
+        ctx.fillStyle = gradientBase;
+      }
+      ctx.fillRect(player.x, player.y, player.w, player.h);
+      
+      // Reset shadow for turret (no shadow on top piece)
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetX = 0;
+      ctx.shadowOffsetY = 0;
+      
+      // Turret with chrome gradient (or red during flash)
+      if (player.hitFlash > 0) {
+        const flashCycle = Math.floor(player.hitFlash / 3) % 2;
+        if (flashCycle === 1) {
+          ctx.fillStyle = "#ff3333";
+        } else {
+          const gradientTurret = ctx.createLinearGradient(
+            player.x + player.w*0.42, 
+            player.y - player.h*0.35, 
+            player.x + player.w*0.42 + player.w*0.16, 
+            player.y - player.h*0.35
+          );
+          gradientTurret.addColorStop(0, "#b0b8c0");
+          gradientTurret.addColorStop(0.5, "#ffffff");
+          gradientTurret.addColorStop(1, "#c8d0d8");
+          ctx.fillStyle = gradientTurret;
+        }
+      } else {
+        const gradientTurret = ctx.createLinearGradient(
+          player.x + player.w*0.42, 
+          player.y - player.h*0.35, 
+          player.x + player.w*0.42 + player.w*0.16, 
+          player.y - player.h*0.35
+        );
+        gradientTurret.addColorStop(0, "#b0b8c0");
+        gradientTurret.addColorStop(0.5, "#ffffff");
+        gradientTurret.addColorStop(1, "#c8d0d8");
+        ctx.fillStyle = gradientTurret;
+      }
+      ctx.fillRect(player.x + player.w*0.42, player.y - player.h*0.35, player.w*0.16, player.h*0.35);
+      
+      // bullets
+      ctx.shadowColor = "#ffffff";
+      ctx.shadowBlur = 8;
+      ctx.fillStyle = "#00d4d4";
+      for (const b of playerBullets) ctx.fillRect(b.x, b.y, b.w, b.h);
+      ctx.shadowBlur = 0;
+      ctx.globalAlpha = 0.85;
+      ctx.shadowColor = "#ff3333";
+      ctx.shadowBlur = 10;
+      ctx.fillStyle = "#ffee00";
+      for (const b of invaderBullets) ctx.fillRect(b.x, b.y, b.w, b.h);
+      ctx.shadowBlur = 0;
+      ctx.globalAlpha = 1;
+
+      // floor line
+      ctx.globalAlpha = 0.2;
+      ctx.fillRect(0, Math.round(H*0.965), W, 1);
+      ctx.globalAlpha = 1;
+    }
+
+    // =========================
+    // Loop
+    // =========================
+    let lastT = 0;
+    function loop(t){
+      const now = t || 0;
+      const dt = Math.min(0.033, (now - lastT)/1000 || 0);
+      lastT = now;
+
+      if (running && !gameOver) update(dt);
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    // =========================
+    // Controls
+    // =========================
+    function userInteracted(){
+      ensureAudio();
+      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+    }
+
+    function resumeFromHitPause(){
+      if (hitPauseTimer > 0 && !running && !gameOver && lives > 0) {
+        hitPauseTimer = 0;
+        running = true;
+        pauseBtn.disabled = false;
+        hideOverlay();
+        hideMessage();
+      }
+    }
+
+    window.addEventListener("keydown", (e) => {
+      userInteracted();
+      resumeFromHitPause();
+      
+      if (e.key === "ArrowLeft" || e.key.toLowerCase() === "a") keys.left = true;
+      if (e.key === "ArrowRight" || e.key.toLowerCase() === "d") keys.right = true;
+
+      if (e.key === " "){
+        keys.shoot = true;
+        if (!running && !gameOver){ running = true; pauseBtn.disabled = false; hideOverlay(); hideMessage(); }
+        e.preventDefault();
+      }
+    });
+
+    window.addEventListener("keyup", (e) => {
+      if (e.key === "ArrowLeft" || e.key.toLowerCase() === "a") keys.left = false;
+      if (e.key === "ArrowRight" || e.key.toLowerCase() === "d") keys.right = false;
+    });
+
+    canvas.addEventListener("pointerdown", (e) => {
+      userInteracted();
+      resumeFromHitPause();
+      e.preventDefault();
+
+      keys.shoot = true;
+      if (!running && !gameOver){ running = true; pauseBtn.disabled = false; hideOverlay(); hideMessage(); }
+    });
+
+    canvas.addEventListener("pointermove", (e) => {
+      pointerActive = true;
+      const rect = canvas.getBoundingClientRect();
+      pointerX = e.clientX - rect.left;
+      
+      // Clear keyboard input when using pointer
+      keys.left = false;
+      keys.right = false;
+    });
+
+    canvas.addEventListener("pointerup", () => { pointerActive = false; });
+
+    canvas.addEventListener("pointerleave", () => { pointerActive = false; });
+
+    startBtn.addEventListener("click", () => {
+      userInteracted();
+      if (!gameOver){
+        running = true;
+        pauseBtn.disabled = false;
+        hideOverlay();
+        hideMessage();
+      }
+    });
+
+    pauseBtn.addEventListener("click", () => {
+      userInteracted();
+      if (!gameOver && running){
+        running = false;
+        showOverlay("Paused", "Press Start/Resume to continue");
+      }
+    });
+
+    resetBtn.addEventListener("click", () => {
+      userInteracted();
+      pauseBtn.disabled = true;
+      resetGame(true);
+    });
+
+    // =========================
+    // Resize handling
+    // =========================
+    let resizeTimer = null;
+    function handleResize(){
+      resizeCanvas();
+      computeSizes();
+      buildBarriers();
+      player.x = clamp(player.x, 0, W - player.w);
+      if (ufo.active) ufo.x = clamp(ufo.x, -ufo.w-20, W+20);
+    }
+    window.addEventListener("resize", () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(handleResize, 50);
+    });
+
+    // =========================
+    // Init
+    // =========================
+    resizeCanvas();
+    resetGame(true);
+    requestAnimationFrame(loop);
+  </script>
+  </div>
+
+  <footer class="bg-dark text-muted p-5">
+    <div class="container">
+      <div class="row">
+        <div class="col-md-6 text-center">
+          <p class="mb-1">Showcase of side projects, videos and writing about the demoscene, comics, computer history and development.</p>
+        </div>
+        <div class="col-md-3 text-center">
+          <p class="mb-1"><a href="#" class="btn btn-sm btn-outline-secondary">Back to top</a></p>
+        </div>
+        <div class="col-md-3 text-center">
+          <p class="mb-1"><a href="../privacy-policy.html" class="btn btn-sm btn-outline-light">Privacy Policy</a></p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../js/bootstrap.bundle.min.js"></script>
+  <script src="../js/search.js"></script>
+</body>
+</html>

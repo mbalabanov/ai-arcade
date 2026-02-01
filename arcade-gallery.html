@@ -1,0 +1,586 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Welcome to the AI Arcade: Retro Arcade Games Built with AI | Marin Comics</title>
+    <meta
+      property="og:title"
+      content="Welcome to the AI Arcade: Retro Arcade Games Built with AI | Marin Comics"
+    />
+    <meta
+      property="og:description"
+      name="description"
+      content="Building retro arcade games with AI. Explore the process, challenges, and creative possibilities of integrating artificial intelligence into classic arcade game development."
+    />
+    <meta
+      name="keywords"
+      content="AI, arcade games, game development, artificial intelligence, Marin Balabanov, quick games, coding, programming"
+    />
+    <meta
+      property="og:image"
+      content="https://marincomics.com/ai-arcade/img/ai-arcade-tn.webp"
+    />
+    <meta name="author" content="Marin Balabanov" />
+    <link
+      rel="canonical"
+      href="https://marincomics.com/ai-arcade/arcade-gallery.html"
+    />
+
+    <link rel="stylesheet" href="../css/bootstrap.min.css" />
+
+    <style>
+      /* Reset scoped to game content only */
+      .mc-game-wrapper * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      .mc-game-wrapper {
+        margin: 0;
+        font-family:
+          system-ui,
+          -apple-system,
+          Segoe UI,
+          Roboto,
+          sans-serif;
+        display: flex;
+        min-height: 80vh;
+        align-items: center;
+        justify-content: center;
+        background: linear-gradient(
+          to bottom,
+          #3a5a8c 0%,
+          #2a4a6f 10%,
+          #1e3554 20%,
+          #5e2d7e 40%,
+          #b83dba 50%,
+          #f06292 52%,
+          #ff7043 55%,
+          #ffca28 58%,
+          #ff7043 61%,
+          #f06292 64%,
+          #b83dba 67%,
+          #5e2d7e 75%,
+          #1e3554 85%,
+          #2a4a6f 95%,
+          #3a5a8c 100%
+        );
+        color: #eee;
+        padding: 20px 0;
+        position: relative;
+        overflow-x: hidden;
+      }
+
+      .mc-game-wrapper::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 50%;
+        background-image:
+          radial-gradient(2px 2px at 20% 8%, white, transparent),
+          radial-gradient(2px 2px at 40% 15%, white, transparent),
+          radial-gradient(3px 3px at 60% 5%, white, transparent),
+          radial-gradient(
+            2px 2px at 80% 12%,
+            rgba(255, 255, 255, 0.9),
+            transparent
+          ),
+          radial-gradient(
+            2px 2px at 15% 18%,
+            rgba(255, 255, 255, 0.85),
+            transparent
+          ),
+          radial-gradient(3px 3px at 35% 3%, white, transparent),
+          radial-gradient(
+            2px 2px at 70% 20%,
+            rgba(255, 255, 255, 0.8),
+            transparent
+          ),
+          radial-gradient(2px 2px at 90% 7%, white, transparent),
+          radial-gradient(
+            2px 2px at 25% 10%,
+            rgba(255, 255, 255, 0.9),
+            transparent
+          ),
+          radial-gradient(
+            3px 3px at 50% 18%,
+            rgba(255, 255, 255, 0.85),
+            transparent
+          ),
+          radial-gradient(2px 2px at 5% 13%, white, transparent),
+          radial-gradient(
+            2px 2px at 75% 16%,
+            rgba(255, 255, 255, 0.9),
+            transparent
+          ),
+          radial-gradient(2px 2px at 45% 8%, white, transparent),
+          radial-gradient(
+            2px 2px at 95% 15%,
+            rgba(255, 255, 255, 0.85),
+            transparent
+          ),
+          radial-gradient(
+            3px 3px at 30% 22%,
+            rgba(255, 255, 255, 0.8),
+            transparent
+          ),
+          radial-gradient(2px 2px at 65% 11%, white, transparent),
+          radial-gradient(
+            2px 2px at 10% 5%,
+            rgba(255, 255, 255, 0.9),
+            transparent
+          ),
+          radial-gradient(
+            2px 2px at 85% 19%,
+            rgba(255, 255, 255, 0.85),
+            transparent
+          ),
+          radial-gradient(3px 3px at 55% 14%, white, transparent),
+          radial-gradient(
+            2px 2px at 22% 21%,
+            rgba(255, 255, 255, 0.8),
+            transparent
+          ),
+          radial-gradient(2px 2px at 12% 2%, white, transparent),
+          radial-gradient(
+            3px 3px at 48% 11%,
+            rgba(255, 255, 255, 0.9),
+            transparent
+          ),
+          radial-gradient(2px 2px at 72% 6%, white, transparent),
+          radial-gradient(
+            2px 2px at 33% 16%,
+            rgba(255, 255, 255, 0.85),
+            transparent
+          ),
+          radial-gradient(
+            2px 2px at 88% 21%,
+            rgba(255, 255, 255, 0.9),
+            transparent
+          );
+        background-size: 100% 100%;
+        background-repeat: no-repeat;
+        mask-image: linear-gradient(
+          to bottom,
+          rgba(0, 0, 0, 1) 0%,
+          rgba(0, 0, 0, 0.9) 60%,
+          rgba(0, 0, 0, 0.5) 85%,
+          rgba(0, 0, 0, 0) 100%
+        );
+        -webkit-mask-image: linear-gradient(
+          to bottom,
+          rgba(0, 0, 0, 1) 0%,
+          rgba(0, 0, 0, 0.9) 60%,
+          rgba(0, 0, 0, 0.5) 85%,
+          rgba(0, 0, 0, 0) 100%
+        );
+        pointer-events: none;
+        z-index: 0;
+      }
+
+      .mc-game-wrapper .container {
+        width: min(94vw, 960px);
+        display: flex;
+        flex-direction: column;
+        gap: 0;
+        position: relative;
+        z-index: 1;
+      }
+
+      .mc-game-wrapper .container > *:not(:first-child) {
+        margin-top: 20px;
+      }
+
+      .titleImage {
+        width: 100%;
+        max-width: clamp(200px, 40vw, 320px);
+        height: auto;
+        display: block;
+        margin: 0 auto;
+        border-radius: 12px;
+      }
+
+      .maintitle {
+        text-align: center;
+        font-size: clamp(1.5rem, 4vw, 2.5rem);
+        font-weight: 700;
+        color: #fff;
+        text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+      }
+
+      .welcome {
+        text-align: center;
+        font-size: clamp(1.2rem, 4vw, 2.2rem);
+        font-weight: 600;
+        color: #fff;
+        text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+      }
+
+      .gamesGrid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 30px;
+        margin-top: 40px;
+      }
+
+      .gameCard {
+        background: rgba(255, 255, 255, 0.1);
+        -webkit-backdrop-filter: blur(10px);
+        backdrop-filter: blur(10px);
+        border-radius: 16px;
+        padding: 24px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 16px;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+        transition:
+          transform 0.2s ease,
+          box-shadow 0.2s ease;
+      }
+
+      .gameCard:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+      }
+
+      .gameLogoLink {
+        display: block;
+        width: 100%;
+        text-decoration: none;
+      }
+
+      .gameLogo {
+        width: 100%;
+        max-width: 240px;
+        height: auto;
+        display: block;
+        margin: 0 auto;
+        border-radius: 10px;
+        transition: transform 0.2s ease;
+      }
+
+      .gameLogoLink:hover .gameLogo {
+        transform: scale(1.05);
+      }
+
+      .gameDescription {
+        text-align: center;
+        color: #fff;
+        font-size: 1rem;
+        line-height: 1.5;
+        text-shadow: 0 2px 4px rgba(0, 0, 0, 0.9);
+      }
+
+      .playButton {
+        display: inline-block;
+        padding: 12px 32px;
+        font-family: inherit;
+        font-size: 1.1rem;
+        font-weight: 600;
+        text-decoration: none;
+        color: #1a1a1a;
+        background: linear-gradient(
+          135deg,
+          #e8e8e8 0%,
+          #ffffff 25%,
+          #c0c0c0 50%,
+          #ffffff 75%,
+          #b8b8b8 100%
+        );
+        border-radius: 12px;
+        border: none;
+        cursor: pointer;
+        box-shadow:
+          0 0 20px rgba(255, 255, 255, 0.4),
+          0 4px 12px rgba(0, 0, 0, 0.3);
+        transition: all 0.2s ease;
+        text-shadow: 0 1px 2px rgba(255, 255, 255, 0.5);
+        animation: buttonGlow 3s ease-in-out infinite;
+      }
+
+      @keyframes buttonGlow {
+        0%,
+        100% {
+          box-shadow:
+            0 0 20px rgba(255, 255, 255, 0.4),
+            0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+        50% {
+          box-shadow:
+            0 0 30px rgba(255, 255, 255, 0.7),
+            0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+      }
+
+      .gameCard:nth-child(2) .playButton {
+        animation-delay: 1.5s;
+      }
+
+      .gameCard:nth-child(3) .playButton {
+        animation-delay: 3s;
+      }
+
+      .gameCard:nth-child(4) .playButton {
+        animation-delay: 4.5s;
+      }
+
+      .gameCard:nth-child(5) .playButton {
+        animation-delay: 6s;
+      }
+
+      .gameCard:nth-child(6) .playButton {
+        animation-delay: 7.5s;
+      }
+
+      .gameCard:nth-child(7) .playButton {
+        animation-delay: 9s;
+      }
+
+      .sloganImage {
+        width: 100%;
+        max-width: clamp(200px, 50vw, 400px);
+        height: auto;
+        display: block;
+        margin: 40px auto 20px auto;
+      }
+
+      .playButton:hover {
+        background: linear-gradient(
+          135deg,
+          #f5f5f5 0%,
+          #ffffff 25%,
+          #d0d0d0 50%,
+          #ffffff 75%,
+          #c8c8c8 100%
+        );
+        box-shadow:
+          0 0 25px rgba(255, 255, 255, 0.6),
+          0 6px 16px rgba(0, 0, 0, 0.4);
+        transform: translateY(-2px);
+        animation: none;
+      }
+
+      .playButton:active {
+        transform: translateY(0);
+        box-shadow:
+          0 0 15px rgba(255, 255, 255, 0.3),
+          0 2px 8px rgba(0, 0, 0, 0.3);
+      }
+
+      @media (max-width: 640px) {
+        .gamesGrid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <nav
+      class="navbar navbar-expand-lg bg-primary bg-gradient"
+      data-bs-theme="dark"
+    >
+      <div class="container">
+        <a class="navbar-brand" href="https://marincomics.com"
+          ><img
+            src="https://marincomics.com/img/marincomics-logo-sm.webp"
+            alt="Marin Comics"
+            width="200px"
+            class="mt-2"
+        /></a>
+        <button
+          class="navbar-toggler text-white border-white bg-light"
+          type="button"
+          data-bs-toggle="collapse"
+          data-bs-target="#navbarMarinComics"
+          aria-controls="navbarMarinComics"
+          aria-expanded="false"
+          aria-label="Toggle navigation"
+        >
+          <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarMarinComics">
+          <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+            <li class="nav-item">
+              <a class="nav-link link-light" href="../writing.html">Writing</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link link-light" href="../dev.html">Dev</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link link-light" href="../videos.html">Videos</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link link-light" href="../comics.html">Comics</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link link-light" href="../about.html">About</a>
+            </li>
+          </ul>
+          <a href="#" class="btn btn-outline-light" onclick="triggerSearch()"
+            >Search Site</a
+          >
+          <a
+            rel="noopener"
+            href="https://buymeacoffee.com/marincomics"
+            target="_blank"
+            class="btn btn-warning m-1"
+            >Buy Me A Coffee</a
+          >
+        </div>
+      </div>
+    </nav>
+
+    <div class="mc-game-wrapper">
+      <div class="container">
+        <img src="img/ai-arcade.webp" alt="AI Arcade" class="titleImage" />
+
+        <h1 class="maintitle">Welcome to the AI Arcade</h1>
+        <h2 class="welcome">Retro Arcade Games Built with AI</h2>
+
+        <p></p>
+        <p
+          class="gameDescription"
+          style="
+            text-align: center;
+            font-size: 1.1rem;
+            line-height: 1.6;
+            max-width: 800px;
+            margin: 0 auto;
+          "
+        >
+          I developed these classic arcade games using AI tools. Claude Code
+          handled the programming while ChatGPT and DALL-E created the logo
+          graphics. The entire collection, including refinements and tweaks,
+          took approximately six hours to complete.
+        </p>
+
+        <p class="text-center">
+            <span class="badge rounded-pill text-bg-warning p-2">January 2026</span>
+        </p>
+
+        <div class="gamesGrid">
+          <!-- Breakout Game -->
+          <div class="gameCard">
+            <a href="breakout.html" class="gameLogoLink">
+              <img src="img/breakout.webp" alt="Breakout" class="gameLogo" />
+            </a>
+            <a href="breakout.html" class="playButton">Play Game</a>
+            <p class="gameDescription">
+              Break through colorful bricks with your paddle and ball in this
+              classic arcade game. Clear all bricks to advance to the next
+              level!
+            </p>
+          </div>
+
+          <!-- Space Invaders Game -->
+          <div class="gameCard">
+            <a href="invaders.html" class="gameLogoLink">
+              <img
+                src="img/invaders.webp"
+                alt="Space Invaders"
+                class="gameLogo"
+              />
+            </a>
+            <a href="invaders.html" class="playButton">Play Game</a>
+            <p class="gameDescription">
+              Defend Earth from waves of alien invaders! Shoot down enemies,
+              dodge their missiles, and destroy the mysterious flying saucer for
+              bonus points.
+            </p>
+          </div>
+
+          <!-- Connect Four Game -->
+          <div class="gameCard">
+            <a href="c4.html" class="gameLogoLink">
+              <img
+                src="img/connect-four.webp"
+                alt="Connect Four"
+                class="gameLogo"
+              />
+            </a>
+            <a href="c4.html" class="playButton">Play Game</a>
+            <p class="gameDescription">
+              Drop discs and be the first to connect four in a row! Play against
+              a friend or challenge the computer AI.
+            </p>
+          </div>
+
+          <!-- Tetris Game -->
+          <div class="gameCard">
+            <a href="tetris.html" class="gameLogoLink">
+              <img src="img/tetris.webp" alt="Tetris" class="gameLogo" />
+            </a>
+            <a href="tetris.html" class="playButton">Play Game</a>
+            <p class="gameDescription">
+              Stack falling blocks to clear lines in this timeless puzzle
+              classic! Features SRS rotation, lock delay, and T-spin scoring.
+            </p>
+          </div>
+
+          <!-- Snake Game -->
+          <div class="gameCard">
+            <a href="snake.html" class="gameLogoLink">
+              <img src="img/snake.webp" alt="Snake" class="gameLogo" />
+            </a>
+            <a href="snake.html" class="playButton">Play Game</a>
+            <p class="gameDescription">
+              Guide your snake to eat food and grow longer! Avoid walls and your
+              own tail in this addictive arcade classic.
+            </p>
+          </div>
+
+          <!-- Pong Game -->
+          <div class="gameCard">
+            <a href="pong.html" class="gameLogoLink">
+              <img src="img/pong.webp" alt="Pong" class="gameLogo" />
+            </a>
+            <a href="pong.html" class="playButton">Play Game</a>
+            <p class="gameDescription">
+              Classic arcade tennis! Battle the CPU in this timeless two-paddle
+              game with realistic physics and increasing difficulty.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer class="bg-dark text-muted p-5">
+      <div class="container">
+        <div class="row">
+          <div class="col-md-6 text-center">
+            <p class="mb-1">
+              Showcase of side projects, videos and writing about the demoscene,
+              comics, computer history and development.
+            </p>
+          </div>
+          <div class="col-md-3 text-center">
+            <p class="mb-1">
+              <a href="#" class="btn btn-sm btn-outline-secondary"
+                >Back to top</a
+              >
+            </p>
+          </div>
+          <div class="col-md-3 text-center">
+            <p class="mb-1">
+              <a
+                href="../privacy-policy.html"
+                class="btn btn-sm btn-outline-light"
+                >Privacy Policy</a
+              >
+            </p>
+          </div>
+        </div>
+      </div>
+    </footer>
+
+    <script src="../js/bootstrap.bundle.min.js"></script>
+    <script src="../js/search.js"></script>
+  </body>
+</html>
